@@ -214,3 +214,29 @@ button.small { padding: 8px 14px; font-size: 14px; }
 .legendsdeal .card:nth-child(2) { animation-delay: .25s; }
 @keyframes dealin { from { transform: translateY(-60px) rotate(-10deg) scale(.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .photo .shine, .legend-splash .rays { animation: none; display: none; } }
+
+/* ---- Home and mode pages ---- */
+.homepage { justify-content: flex-start; padding-top: 18px; }
+.bigmode { width: 100%; max-width: 360px; font-size: 22px; padding: 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 16px; }
+.bigmode span { font-size: 13px; font-weight: 600; opacity: .8; }
+.howto { text-align: left; max-width: 420px; margin: 0; padding: 12px 14px 12px 30px; background: #1e293b; border-radius: 14px; }
+.howto li { margin-bottom: 6px; font-size: 14px; }
+.verbtn { background: none; color: #64748b; font-size: 12px; font-weight: 600; padding: 6px 10px; text-decoration: underline; }
+/* 2 Players coach pick: selected coach + confirm */
+.coach.picked { box-shadow: 0 0 0 3px #fff, 0 0 18px var(--c); transform: scale(1.01); }
+.chosen-coach { width: 100%; background: #111827; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.chosen-row { display: flex; align-items: center; gap: 12px; text-align: left; border-left: 5px solid var(--c); padding-left: 10px; }
+.chosen-row b { color: var(--c); font-size: 18px; }
+#confirm { width: 100%; max-width: 360px; font-size: 18px; margin-bottom: 14px; }
+
+/* ---- iPad / big screens: scale the phone layout up (see fitScreen in ui.js) ---- */
+:root { --s: 1; }
+#app.scaled { position: absolute; top: 0; left: 50%; width: 560px; max-width: none; margin: 0;
+  transform: translateX(-50%) scale(var(--s)); transform-origin: top center; }
+.overlay .panel { transform: scale(var(--s)); max-height: calc(85dvh / var(--s)); }
+.legend-splash { transform: scale(var(--s)); }
+#toast { transform: translateX(-50%) scale(var(--s)); }
+/* Let long pages (home with How to play, coach lists) scroll instead of being cut off. */
+#app { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.center { flex: 1 0 auto; }
+.match { min-height: 0; }

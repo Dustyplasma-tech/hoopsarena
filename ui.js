@@ -73,29 +73,8 @@
   }
 
   // ---------- Home ----------
-  function home() {
-    match = null; mode = 'run'; pvp = null; passing = false;
-    const cont = run && run.phase !== 'done';
-    app.innerHTML = `<div class="center">
-      <img src="logos/NBA.png" alt="" style="height:90px" onerror="this.outerHTML='<div class=ball>🏀</div>'"><h1>HOOPS ARENA</h1>
-      <div class="muted">Draft a team. Win 12 before you lose 3.</div>
-      <div class="modehead">1 Player vs Computer</div>
-      ${cont ? `<button id="cont">Continue run (${run.wins}-${run.losses})</button>` : ''}
-      <button id="new" class="${cont ? 'secondary' : ''}">New run</button>
-      <button id="prac" class="secondary">Quick game</button>
-      <div class="modehead">2 Players, one phone</div>
-      <button id="pvp" class="pvpbtn">2 Players</button>
-      <button id="help" class="secondary small">How to play</button>
-      <div class="muted">Best run: ${best()} wins</div></div>`;
-    if (cont) document.getElementById('cont').onclick = () => (run.phase === 'draft' ? draft() : hub());
-    document.getElementById('new').onclick = () => (cont ? confirmBox('Start over? Your current run will end.', () => pickCoach(startRun)) : pickCoach(startRun));
-    document.getElementById('prac').onclick = () => pickCoach((coach) => { mode = 'practice'; startMatch(coach, autoDeck(coach), 0.5); }, 'Quick game: pick your coach');
-    document.getElementById('pvp').onclick = startPvp;
-    document.getElementById('help').onclick = help;
-  }
-
-  function help() {
-    const o = overlay(`<h2>How to play</h2><ul>
+  const VER = window.HOOPS_VERSION || { v: '?', date: '', notes: [] };
+  const HELP_HTML = `<ul class="howto">
       <li>Knock the other coach's <b>Hype</b> from 25 to 0.</li>
       <li>You get 1 more <b>energy</b> each turn (up to 10). Players cost energy.</li>
       <li>Cards that <b>glow green</b> can be played. Tap one to play it. Up to 5 players on the court.</li>
@@ -104,20 +83,96 @@
       <li>⚡ Fast Break: attacks right away. 🛡️ Defender: must be attacked first. ✋ Block: ignores the first hit. 🔁 Rebound: draw a card when it fouls out. ⭐ Leader: your other players +1 Points. ✌️ Double-Double: attacks twice. 🐍 Mamba: also hits the players next to the target. 🔒 Lock Down: the locked player can't attack on its next turn.</li>
       <li><b>Clutch</b> happens when you play the card.</li>
       <li>Your coach power costs 2 energy, once per turn.</li>
-      <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. Each team gets 2 random Legends, shown at your first turn.</li></ul>
-      <button id="ok">Got it</button>`);
-    o.querySelector('#ok').onclick = () => o.remove();
+      <li><b>1 Player:</b> draft 20 cards and try to win 12 games before you lose 3, or play a quick game.</li>
+      <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. With <b>Preset teams</b>, each team gets 2 random Legends, shown at your first turn. With <b>Each player drafts</b>, both players draft their own 20 cards first.</li></ul>`;
+  const verLine = () => `<button class="verbtn" id="ver">Version ${VER.v} · ${VER.date}</button>`;
+  function bindVer() {
+    const b = document.getElementById('ver');
+    if (b) b.onclick = () => {
+      const o = overlay(`<h2>Hoops Arena ${VER.v}</h2><div class="muted">Updated ${VER.date}</div><h3>What's new</h3>
+        <ul>${VER.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul><button id="ok">OK</button>`);
+      o.querySelector('#ok').onclick = () => o.remove();
+    };
+  }
+
+  function home() {
+    match = null; mode = 'run'; pvp = null; passing = false;
+    app.innerHTML = `<div class="center homepage">
+      <img src="logos/NBA.png" alt="" style="height:90px" onerror="this.outerHTML='<div class=ball>🏀</div>'"><h1>HOOPS ARENA</h1>
+      <button id="one" class="bigmode">🏀 1 Player<span>vs the computer</span></button>
+      <button id="two" class="bigmode pvpbtn">👥 2 Players<span>one phone</span></button>
+      <div class="modehead">How to play</div>
+      ${HELP_HTML}
+      ${verLine()}</div>`;
+    document.getElementById('one').onclick = onePlayerMenu;
+    document.getElementById('two').onclick = twoPlayerMenu;
+    bindVer();
+  }
+
+  // 1 Player sub-page: run (draft) and quick game.
+  function onePlayerMenu() {
+    match = null; mode = 'run'; pvp = null; passing = false;
+    const cont = run && run.phase !== 'done';
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>1 Player</h2><span></span></div>
+      <div class="center">
+      <div class="modehead">Arena run</div>
+      <div class="muted">Draft a team. Win 12 before you lose 3.</div>
+      ${cont ? `<button id="cont">Continue run (${run.wins}-${run.losses})</button>` : ''}
+      <button id="new" class="${cont ? 'secondary' : ''}">New run</button>
+      <div class="modehead">Quick game</div>
+      <div class="muted">One game with a ready-made deck.</div>
+      <button id="prac" class="secondary">Quick game</button>
+      <div class="muted">Best run: ${best()} wins</div></div>`;
+    document.getElementById('back').onclick = home;
+    if (cont) document.getElementById('cont').onclick = () => (run.phase === 'draft' ? draft() : hub());
+    document.getElementById('new').onclick = () => (cont ? confirmBox('Start over? Your current run will end.', () => pickCoach(startRun)) : pickCoach(startRun));
+    document.getElementById('prac').onclick = () => pickCoach((coach) => { mode = 'practice'; startMatch(coach, autoDeck(coach), 0.5); }, 'Quick game: pick your coach');
+  }
+
+  // 2 Players sub-page: preset teams or each player drafts.
+  function twoPlayerMenu() {
+    match = null; mode = 'run'; pvp = null; passing = false;
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>2 Players</h2><span></span></div>
+      <div class="center">
+      <div class="muted">Two players, one phone. Pass it after each turn.</div>
+      <button id="preset" class="bigmode pvpbtn">Preset teams<span>Ready-made decks. Each team gets 2 random Legends.</span></button>
+      <button id="drafted" class="bigmode pvpbtn">Each player drafts<span>Both players draft their own 20 cards first.</span></button></div>`;
+    document.getElementById('back').onclick = home;
+    document.getElementById('preset').onclick = () => startPvp('preset');
+    document.getElementById('drafted').onclick = () => startPvp('draft');
   }
 
   // ---------- Coach pick ----------
-  function pickCoach(done, title = 'Pick your coach', color) {
+  function pickCoach(done, title = 'Pick your coach', color, back = onePlayerMenu) {
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2 ${color ? `style="color:${color}"` : ''}>${title}</h2><span></span></div>
       <div class="center" style="justify-content:flex-start">${E.COACHES.map((c) => `
         <button class="coach" data-id="${c.id}" style="--c:${c.color}">${coachFace(c, 'cface')}<div><b>${c.name}</b><p class="muted" style="margin-top:2px">${c.bio}</p>
         <p>Drafts <b style="font-size:14px">${c.group}</b> + Legends</p>
         <p>Power (2): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}</div>`;
-    document.getElementById('back').onclick = home;
+    document.getElementById('back').onclick = back;
     app.querySelectorAll('.coach').forEach((b) => (b.onclick = () => done(coachById(b.dataset.id))));
+  }
+  // 2 Players: tap a coach to select it, see it below the list, then Confirm.
+  function pickCoachConfirm(done, title, color, back) {
+    let chosen = null;
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2 style="color:${color}">${title}</h2><span></span></div>
+      <div class="center" style="justify-content:flex-start">${E.COACHES.map((c) => `
+        <button class="coach" data-id="${c.id}" style="--c:${c.color}">${coachFace(c, 'cface')}<div><b>${c.name}</b>
+        <p>Drafts <b style="font-size:14px">${c.group}</b> + Legends</p>
+        <p>Power (2): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}
+        <div class="chosen-coach" id="chosen"><div class="muted">Tap a coach to select it.</div></div>
+        <button id="confirm" disabled>Confirm</button></div>`;
+    document.getElementById('back').onclick = back;
+    const btn = document.getElementById('confirm');
+    app.querySelectorAll('.coach').forEach((b) => (b.onclick = () => {
+      chosen = coachById(b.dataset.id);
+      app.querySelectorAll('.coach').forEach((x) => x.classList.toggle('picked', x === b));
+      document.getElementById('chosen').innerHTML = `<div class="muted">Selected coach</div>
+        <div class="chosen-row" style="--c:${chosen.color}">${coachFace(chosen, 'cface')}<div><b>${chosen.name}</b><br><span class="muted">${chosen.group} · ${chosen.power}</span></div></div>`;
+      btn.disabled = false;
+      btn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }));
+    btn.onclick = () => chosen && done(chosen);
   }
   function startRun(coach) {
     run = { coach: coach.id, deck: [], wins: 0, losses: 0, phase: 'draft', offer: E.draftOffer(coach, []) };
@@ -146,18 +201,22 @@
     return Object.keys(counts).map((id) => E.byId(+id)).sort((a, b) => a.c - b.c || a.n.localeCompare(b.n))
       .map((p) => `<div class="dl-${p.r}"><span>${p.c} · ${esc(p.n)}</span><span>${counts[p.id] > 1 ? '×' + counts[p.id] : ''} ${p.p}/${p.s}</span></div>`).join('');
   }
+  // One draft pick: 3 cards on offer, tap one. Used by 1 Player runs and 2 Player drafts.
+  function draftScreen(coach, deck, offer, prefix, onPick, onBack) {
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>${prefix || ''}Pick ${deck.length + 1} of 20</h2><span class="muted">${coach.name}</span></div>
+      ${E.byId(offer[0]).r === 'Legendary' ? `<div class="legendround">👑 LEGENDARY ROUND 👑<br><span>${deck.length ? 'Bonus! Pick one more Legend.' : 'Pick your star.'}</span></div>` : ''}
+      <div class="offer">${offer.map((id) => cardHTML(E.byId(id), 'big', `data-id="${id}"`)).join('')}</div>
+      ${curveHTML(deck)}<div class="decklist">${deckListHTML(deck) || '<div class="muted">Tap a player to add them to your deck.</div>'}</div>`;
+    document.getElementById('back').onclick = onBack;
+    app.querySelectorAll('.offer .card').forEach((el) => (el.onclick = () => onPick(+el.dataset.id)));
+  }
   function draft() {
     const coach = coachById(run.coach);
-    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>Pick ${run.deck.length + 1} of 20</h2><span class="muted">${coach.name}</span></div>
-      ${E.byId(run.offer[0]).r === 'Legendary' ? `<div class="legendround">👑 LEGENDARY ROUND 👑<br><span>${run.deck.length ? 'Bonus! Pick one more Legend.' : 'Pick your star.'}</span></div>` : ''}
-      <div class="offer">${run.offer.map((id) => cardHTML(E.byId(id), 'big', `data-id="${id}"`)).join('')}</div>
-      ${curveHTML(run.deck)}<div class="decklist">${deckListHTML(run.deck) || '<div class="muted">Tap a player to add them to your deck.</div>'}</div>`;
-    document.getElementById('back').onclick = home;
-    app.querySelectorAll('.offer .card').forEach((el) => (el.onclick = () => {
-      run.deck.push(+el.dataset.id);
+    draftScreen(coach, run.deck, run.offer, '', (id) => {
+      run.deck.push(id);
       if (run.deck.length >= E.RULES.deck) { run.phase = 'hub'; run.offer = null; save(); hub(); }
       else { run.offer = E.draftOffer(coach, run.deck); save(); draft(); }
-    }));
+    }, onePlayerMenu);
   }
 
   // ---------- Run hub ----------
@@ -172,7 +231,7 @@
       ${over ? `<div>${run.wins >= 12 ? '🏆 Perfect run! You are the champion!' : 'Run over. Great effort!'}</div><button id="again">New run</button>`
         : `<button id="play">Play game ${run.wins + run.losses + 1}</button><button id="retire" class="secondary">Retire run</button>`}</div>
       <div style="height:18px"></div>${curveHTML(run.deck)}<div class="decklist">${deckListHTML(run.deck)}</div>`;
-    document.getElementById('back').onclick = home;
+    document.getElementById('back').onclick = onePlayerMenu;
     if (over) document.getElementById('again').onclick = () => { run = null; save(); pickCoach(startRun); };
     else {
       document.getElementById('play').onclick = () => startMatch(coach, run.deck, Math.min(1, 0.35 + run.wins * 0.06));
@@ -182,22 +241,48 @@
 
   // ---------- 2 players ----------
   const PCOL = ['#38bdf8', '#f472b6'];
-  function startPvp() {
-    pickCoach((c1) => {
-      pickCoach((c2) => {
+  function startPvp(kind) {
+    const quit = () => confirmBox('Quit this 2-player game?', twoPlayerMenu);
+    pickCoachConfirm((c1) => {
+      pickCoachConfirm((c2) => {
         mode = 'pvp';
-        pvp = { coaches: [c1, c2] };
-        newPvpMatch();
+        pvp = { kind, coaches: [c1, c2] };
         busy = false;
-      }, 'Player 2: pick a coach', PCOL[1]);
-    }, 'Player 1: pick a coach', PCOL[0]);
+        if (kind === 'draft') { pvp.decks = [[], []]; pvp.offer = null; draftPass(0); }
+        else newPvpMatch();
+      }, 'Player 2: pick a coach', PCOL[1], quit);
+    }, 'Player 1: pick a coach', PCOL[0], twoPlayerMenu);
   }
+  // Each player drafts in private: hand the phone over first.
+  function draftPass(i) {
+    app.innerHTML = `<div class="center pass" style="--pc:${PCOL[i]}"><div class="ball">📱</div>
+      <h1 style="color:${PCOL[i]}">Player ${i + 1}</h1><div>Time to draft your team! Pass the phone to Player ${i + 1}.</div>
+      <div class="muted">${pvp.coaches[i].name} · pick 20 cards</div>
+      <button id="ready">Ready</button><button id="quit" class="secondary small">Quit game</button></div>`;
+    document.getElementById('ready').onclick = () => { pvp.offer = E.draftOffer(pvp.coaches[i], pvp.decks[i]); pvpDraft(i); };
+    document.getElementById('quit').onclick = () => confirmBox('Quit this 2-player game?', twoPlayerMenu);
+  }
+  function pvpDraft(i) {
+    draftScreen(pvp.coaches[i], pvp.decks[i], pvp.offer, `<span style="color:${PCOL[i]}">P${i + 1}</span> · `, (id) => {
+      pvp.decks[i].push(id);
+      if (pvp.decks[i].length < E.RULES.deck) { pvp.offer = E.draftOffer(pvp.coaches[i], pvp.decks[i]); pvpDraft(i); }
+      else if (i === 0) draftPass(1);
+      else newPvpMatch();
+    }, () => confirmBox('Quit this 2-player game?', twoPlayerMenu));
+  }
+
   // Each team gets 2 Legendary cards, shuffled from all Legends, all 4 different.
+  // Preset teams: new random Legends every game. Drafted teams: the decks the players drafted.
   function newPvpMatch() {
     const [c1, c2] = pvp.coaches;
-    pvp.legends = E.dealLegends(2);
-    pvp.shown = [false, false];
-    match = E.newMatch(c1, E.deckWithLegends(c1, pvp.legends[0]), c2, E.deckWithLegends(c2, pvp.legends[1]), ['Player 1', 'Player 2']);
+    if (pvp.kind === 'draft') {
+      pvp.legends = null;
+      match = E.newMatch(c1, pvp.decks[0], c2, pvp.decks[1], ['Player 1', 'Player 2']);
+    } else {
+      pvp.legends = E.dealLegends(2);
+      pvp.shown = [false, false];
+      match = E.newMatch(c1, E.deckWithLegends(c1, pvp.legends[0]), c2, E.deckWithLegends(c2, pvp.legends[1]), ['Player 1', 'Player 2']);
+    }
     ui = { mode: null };
     passScreen();
   }
@@ -217,7 +302,7 @@
       <div class="muted">Player 1 ❤ ${match.sides[0].hype} · Player 2 ❤ ${match.sides[1].hype}</div>
       <button id="ready">Ready</button><button id="quit" class="secondary small">Quit game</button></div>`;
     document.getElementById('ready').onclick = () => { passing = false; renderMatch(); if (pvp && pvp.legends && !pvp.shown[i]) showLegends(i); };
-    document.getElementById('quit').onclick = () => confirmBox('Quit this 2-player game?', home);
+    document.getElementById('quit').onclick = () => confirmBox('Quit this 2-player game?', twoPlayerMenu);
   }
 
   // ---------- Match ----------
@@ -331,8 +416,8 @@
     const m = match, me = P();
     const q = (id) => document.getElementById(id);
     if (q('quit')) q('quit').onclick = () => {
-      if (mode === 'pvp') return confirmBox('Quit this 2-player game?', home);
-      if (mode === 'practice') return confirmBox('Leave this game?', home);
+      if (mode === 'pvp') return confirmBox('Quit this 2-player game?', twoPlayerMenu);
+      if (mode === 'practice') return confirmBox('Leave this game?', onePlayerMenu);
       confirmBox('Leave this game? It counts as a loss.', () => { run.losses++; if (run.losses >= 3) run.phase = 'done'; save(); match = null; hub(); });
     };
     if (q('cancel')) q('cancel').onclick = () => { ui = { mode: null }; renderMatch(); };
@@ -427,7 +512,7 @@
     }
     const o = overlay(`<div style="text-align:center"><div class="ball">${icon}</div><h2>${title}</h2>${extra}
       ${mode === 'pvp' ? '<button id="rematch">Rematch</button> ' : ''}<button id="ok" class="${mode === 'pvp' ? 'secondary' : ''}">Continue</button></div>`);
-    o.querySelector('#ok').onclick = () => { o.remove(); const md = mode; match = null; md === 'run' ? hub() : home(); };
+    o.querySelector('#ok').onclick = () => { o.remove(); const md = mode; match = null; md === 'run' ? hub() : md === 'pvp' ? twoPlayerMenu() : onePlayerMenu(); };
     if (o.querySelector('#rematch')) o.querySelector('#rematch').onclick = () => {
       o.remove();
       newPvpMatch();
@@ -436,6 +521,18 @@
 
   // Test hook for automated checks.
   window.HoopsDebug = { get match() { return match; }, get mode() { return mode; }, render: () => renderMatch(), cardHTML: (c) => cardHTML(c) };
+
+  // iPad and other big screens: the game is laid out for a phone (560 px wide), so scale it up to fill the screen.
+  function fitScreen() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const sc = w >= 700 ? Math.max(1, Math.min(w / 560, h / 820, 2)) : 1;
+    document.documentElement.style.setProperty('--s', sc);
+    app.classList.toggle('scaled', sc > 1);
+    app.style.height = sc > 1 ? h / sc + 'px' : '';
+  }
+  window.addEventListener('resize', fitScreen);
+  window.addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+  fitScreen();
 
   home();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

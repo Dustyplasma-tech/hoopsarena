@@ -173,7 +173,7 @@
     const fx = card.fx;
     if (!fx) return null;
     if (fx.dmg) return 'enemyAny';
-    if (fx.steal || fx.destroy || fx.lock || fx.control) return 'enemyUnit';
+    if (fx.steal || fx.destroy || fx.lock || fx.control || fx.dream) return 'enemyUnit';
     if (fx.buff) return 'friendUnit';
     return null;
   }
@@ -259,6 +259,12 @@
         const t = pick(opts);
         if (t) damageUnit(m, op, t, fx.rand[0]); else damageCoach(m, op, fx.rand[0]);
       }
+      if (fx.dream) {
+        // Deal fx.dream to an enemy player (if there is one) and to the enemy coach.
+        const f = target && findUnit(m, target.unit);
+        if (f) damageUnit(m, f.side, f.u, fx.dream);
+        damageCoach(m, op, fx.dream, `Big Dream by ${card.n}`);
+      }
       if (fx.face) damageCoach(m, op, fx.face, `${card.n} from deep`);
       if (fx.draw) for (let k = 0; k < fx.draw; k++) draw(m, s);
       cleanup(m);
@@ -343,7 +349,7 @@
     if (timeout && !playable.length && s.hand.some((c) => !c.spell && c.c === s.energy + 1) && s.court.length < RULES.court) return { type: 'play', uid: timeout.uid };
     if (playable.length) {
       const c = playable[0];
-      return { type: 'play', uid: c.uid, target: aiTarget(m, sideIdx, targetKind(c), c.fx && (c.fx.destroy || c.fx.control ? 99 : c.fx.dmg || c.fx.steal)) };
+      return { type: 'play', uid: c.uid, target: aiTarget(m, sideIdx, targetKind(c), c.fx && (c.fx.destroy || c.fx.control ? 99 : c.fx.dmg || c.fx.steal || c.fx.dream)) };
     }
     // 2. Coach power.
     if (canPower(m, sideIdx)) return { type: 'power', target: aiTarget(m, sideIdx, powerTargetKind(s.coach), 1) };

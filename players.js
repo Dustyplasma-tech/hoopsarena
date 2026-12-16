@@ -1,4 +1,4 @@
-// 162 players (150 current + 12 Legends). Rarity follows NBA 2K27 overall ratings.
+// 163 players (150 current + 13 Legends). Rarity follows NBA 2K27 overall ratings.
 var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic","c":5,"p":5,"s":4,"kw":[],"fx":{"dmg":3},"txt":"Clutch: deal 3 damage","ph":"curry","ovr":93},
 {"id":2,"n":"Shai Gilgeous-Alexander","t":"Thunder","g":"Guards","r":"Legendary","c":7,"p":6,"s":8,"kw":["dd"],"fx":null,"txt":"Double-Double","ph":"sga","ovr":97},
 {"id":3,"n":"Luka Doncic","t":"Lakers","g":"Guards","r":"Legendary","c":7,"p":9,"s":6,"kw":[],"fx":{"draw":1},"txt":"Clutch: draw a card","ph":"luka","ovr":96},
@@ -156,9 +156,10 @@ var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic
 {"id":155,"n":"Shaquille O'Neal","t":"Lakers","g":"Legends","r":"Legendary","c":8,"p":8,"s":10,"kw":["defender"],"fx":{"aoe":3},"txt":"Defender. Clutch: 3 damage to all enemies","ph":"shaq","ovr":null},
 {"id":156,"n":"Kareem Abdul-Jabbar","t":"Lakers","g":"Legends","r":"Legendary","c":8,"p":7,"s":9,"kw":["defender","block"],"fx":{"dmg":4},"txt":"Defender. Block. Skyhook: deal 4 damage","ph":"kareem","ovr":null},
 {"id":157,"n":"Tim Duncan","t":"Spurs","g":"Legends","r":"Legendary","c":8,"p":6,"s":10,"kw":["defender"],"fx":{"heal":10,"over":1},"txt":"Defender. Clutch: +10 Hype, even past full","ph":"duncan","ovr":null},
-{"id":158,"n":"Hakeem Olajuwon","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":8,"kw":["block"],"fx":{"destroy":1},"txt":"Block. Dream Shake: remove an enemy player","ph":"hakeem","ovr":null},
+{"id":158,"n":"Hakeem Olajuwon","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":8,"kw":["block"],"fx":{"dream":5},"txt":"Block. Big Dream: 5 damage to a player and the coach","ph":"hakeem","ovr":null},
 {"id":159,"n":"Dirk Nowitzki","t":"Mavericks","g":"Legends","r":"Legendary","c":8,"p":8,"s":8,"kw":[],"fx":{"face":4,"draw":2},"txt":"Clutch: 4 damage to enemy coach, draw 2","ph":"dirk","ovr":null},
 {"id":160,"n":"LeBron James","t":"76ers","g":"Legends","r":"Legendary","c":8,"p":8,"s":8,"kw":["leader"],"fx":{"face":5},"txt":"Leader. Clutch: 5 damage to enemy coach","ph":"lebron","ovr":91},
 {"id":161,"n":"Yao Ming","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":10,"kw":["defender","block"],"fx":{"wall":2},"txt":"Defender. Block. Great Wall: your other players +2 Stamina","ph":"yao","ovr":null},
-{"id":162,"n":"Dennis Rodman","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":6,"s":8,"kw":["rebound"],"fx":{"control":1},"txt":"Rebound. The Worm: steal an enemy player","ph":"rodman","ovr":null}];
+{"id":162,"n":"Dennis Rodman","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":6,"s":8,"kw":["rebound"],"fx":{"control":1},"txt":"Rebound. The Worm: steal an enemy player","ph":"rodman","ovr":null},
+{"id":163,"n":"Wilt Chamberlain","t":"76ers","g":"Legends","r":"Legendary","c":8,"p":9,"s":9,"kw":["fast"],"fx":null,"txt":"Fast Break","ph":"wilt","ovr":null}];
 if (typeof module!=='undefined') module.exports=PLAYERS;
