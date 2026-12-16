@@ -46,7 +46,8 @@
   }
   function art(c) {
     if (!c.ph) return logo(c.t);
-    return `<div class="photo"><img class="ph" src="photos/${c.ph}.png" alt="" onerror="this.remove()">${logo(c.t, 'logo mini')}</div>`;
+    const shine = c.r === 'Legendary' ? `<i class="shine" style="animation-delay:-${(Date.now() % 2600) / 1000}s"></i>` : '';
+    return `<div class="photo"><img class="ph" src="photos/${c.ph}.png" alt="" onerror="this.remove()">${shine}${logo(c.t, 'logo mini')}</div>`;
   }
   // NBA 2K MyTEAM gem tier from the 2K27 overall rating. Retired Legends are Dark Matter.
   function gem(c) {
@@ -60,7 +61,7 @@
   function cardHTML(c, cls = '', attrs = '') {
     const [, c1] = team(c.t);
     const label = c.spell ? 'Play' : c.g === 'Legends' ? 'Legend' : gem(c);
-    return `<div class="card ${gemCls(c)} ${c.ph ? 'hasph' : ''} ${cls}" style="--t1:${c.t ? c1 : '#334155'}" ${attrs}>
+    return `<div class="card ${gemCls(c)} ${c.ph ? 'hasph' : ''} ${c.r === 'Legendary' ? 'legend' : ''} ${cls}" style="--t1:${c.t ? c1 : '#334155'}" ${attrs}>
       <div class="cost">${c.c}</div>${art(c)}
       <div class="name">${esc(c.n)}</div><div class="rar">${label}${c.ovr && c.g !== 'Legends' ? ` <b>${c.ovr}</b>` : ''}</div>
       <div class="txt">${esc(c.txt || '')}</div>
@@ -103,7 +104,7 @@
       <li>⚡ Fast Break: attacks right away. 🛡️ Defender: must be attacked first. ✋ Block: ignores the first hit. 🔁 Rebound: draw a card when it fouls out. ⭐ Leader: your other players +1 Points. ✌️ Double-Double: attacks twice. 🐍 Mamba: also hits the players next to the target. 🔒 Lock Down: the locked player can't attack on its next turn.</li>
       <li><b>Clutch</b> happens when you play the card.</li>
       <li>Your coach power costs 2 energy, once per turn.</li>
-      <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards.</li></ul>
+      <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. Each team gets 2 random Legends, shown at your first turn.</li></ul>
       <button id="ok">Got it</button>`);
     o.querySelector('#ok').onclick = () => o.remove();
   }
@@ -186,11 +187,27 @@
       pickCoach((c2) => {
         mode = 'pvp';
         pvp = { coaches: [c1, c2] };
-        match = E.newMatch(c1, autoDeck(c1), c2, autoDeck(c2), ['Player 1', 'Player 2']);
-        ui = { mode: null }; busy = false;
-        passScreen();
+        newPvpMatch();
+        busy = false;
       }, 'Player 2: pick a coach', PCOL[1]);
     }, 'Player 1: pick a coach', PCOL[0]);
+  }
+  // Each team gets 2 Legendary cards, shuffled from all Legends, all 4 different.
+  function newPvpMatch() {
+    const [c1, c2] = pvp.coaches;
+    pvp.legends = E.dealLegends(2);
+    pvp.shown = [false, false];
+    match = E.newMatch(c1, E.deckWithLegends(c1, pvp.legends[0]), c2, E.deckWithLegends(c2, pvp.legends[1]), ['Player 1', 'Player 2']);
+    ui = { mode: null };
+    passScreen();
+  }
+  function showLegends(i) {
+    pvp.shown[i] = true;
+    const o = overlay(`<div class="legendsdeal"><div class="legendround">👑 YOUR LEGENDS 👑</div>
+      <div class="muted" style="margin-top:6px">${match.sides[i].name}, these 2 Legends are shuffled into your deck this game.</div>
+      <div class="offer">${pvp.legends[i].map((id) => cardHTML(E.byId(id), 'big')).join('')}</div>
+      <button id="lgok">Let's go!</button></div>`);
+    o.querySelector('#lgok').onclick = () => o.remove();
   }
   function passScreen() {
     passing = true;
@@ -199,7 +216,7 @@
       <h1 style="color:${PCOL[i]}">Player ${i + 1}</h1><div>Your turn! Pass the phone to Player ${i + 1}.</div>
       <div class="muted">Player 1 ❤ ${match.sides[0].hype} · Player 2 ❤ ${match.sides[1].hype}</div>
       <button id="ready">Ready</button><button id="quit" class="secondary small">Quit game</button></div>`;
-    document.getElementById('ready').onclick = () => { passing = false; renderMatch(); };
+    document.getElementById('ready').onclick = () => { passing = false; renderMatch(); if (pvp && pvp.legends && !pvp.shown[i]) showLegends(i); };
     document.getElementById('quit').onclick = () => confirmBox('Quit this 2-player game?', home);
   }
 
@@ -222,6 +239,7 @@
     const atk = E.attackOf(side, u);
     const cls = ['unit', gemCls(u)];
     if (u.ph) cls.push('hasph');
+    if (u.r === 'Legendary') cls.push('legend');
     if (u.kw.includes('defender')) cls.push('defender');
     if (u.block) cls.push('block');
     if (sideIdx === P() && match.turn === P() && u.attacks > 0 && atk > 0 && !busy && match.winner === null) cls.push('ready');
@@ -231,7 +249,8 @@
     if (u.locked) cls.push('locked');
     const parts = u.n.split(' ');
     const last = u.id === 'bench' ? 'Bench' : parts[parts.length - 1].length > 3 ? parts[parts.length - 1] : u.n;
-    return `<div class="${cls.join(' ')}" data-unit="${u.uid}" style="--t1:${u.t ? c1 : '#334155'}">
+    const sync = u.r === 'Legendary' ? `;animation-delay:-${(Date.now() % 6000) / 1000}s` : '';
+    return `<div class="${cls.join(' ')}" data-unit="${u.uid}" style="--t1:${u.t ? c1 : '#334155'}${sync}">
       <div class="tags">${tags}</div>${art(u)}<div class="name">${esc(last)}</div>
       <div class="stats"><span class="pts">${atk}</span><span class="sta ${u.s < u.maxS ? 'hurt' : ''}">${u.s}</span></div></div>`;
   }
@@ -278,14 +297,34 @@
   function flushEvents() {
     const evs = match.events.splice(0);
     for (const e of evs) {
+      if (e.type === 'play') { legendEntrance(e.uid); continue; }
+      if (e.type === 'heal') {
+        const bar = app.querySelector(`.coachbar[data-coach="${e.side}"]`);
+        if (bar) { const f = document.createElement('div'); f.className = 'float heal'; f.textContent = '+' + e.n; bar.appendChild(f); }
+        continue;
+      }
       if (e.type !== 'hit' && e.type !== 'block') continue;
       const el = e.target === 'coach' ? app.querySelector(`.coachbar[data-coach="${e.side}"]`) : app.querySelector(`[data-unit="${e.uid}"]`);
       if (!el) continue;
       el.classList.add('shake');
       const f = document.createElement('div');
-      f.className = 'float'; f.textContent = e.type === 'block' ? 'BLOCK' : e.n === 'OUT' ? 'OUT!' : e.n === 'LOCK' ? '🔒' : '-' + e.n;
+      f.className = 'float' + (e.n === 'MINE' ? ' mine' : ''); f.textContent = e.type === 'block' ? 'BLOCK' : e.n === 'OUT' ? 'OUT!' : e.n === 'LOCK' ? '🔒' : e.n === 'MINE' ? 'MINE!' : '-' + e.n;
       el.appendChild(f);
     }
+  }
+
+  // A Legend checking in gets a big splash and slams onto the court.
+  function legendEntrance(uid) {
+    const found = match.sides.map((s) => s.court.find((u) => u.uid === uid)).find(Boolean);
+    if (!found || found.r !== 'Legendary') return;
+    const el = app.querySelector(`[data-unit="${uid}"]`);
+    if (el) el.classList.add('legend-enter');
+    document.querySelectorAll('.legend-splash').forEach((x) => x.remove());
+    const sp = document.createElement('div');
+    sp.className = 'legend-splash';
+    sp.innerHTML = `<div class="rays"></div>${cardHTML(found, 'big')}<div class="tag">LEGEND!</div>`;
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 1650);
   }
 
   function bindMatch() {
@@ -391,9 +430,7 @@
     o.querySelector('#ok').onclick = () => { o.remove(); const md = mode; match = null; md === 'run' ? hub() : home(); };
     if (o.querySelector('#rematch')) o.querySelector('#rematch').onclick = () => {
       o.remove();
-      const [c1, c2] = pvp.coaches;
-      match = E.newMatch(c1, autoDeck(c1), c2, autoDeck(c2), ['Player 1', 'Player 2']);
-      ui = { mode: null }; passScreen();
+      newPvpMatch();
     };
   }
 

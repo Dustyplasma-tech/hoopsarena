@@ -58,6 +58,26 @@
     return { coach, deck };
   }
 
+  // Every Legendary card in the game.
+  const LEGENDARIES = () => PLAYERS.filter((p) => p.r === 'Legendary').map((p) => p.id);
+  // Deal Legendary cards for a 2-player game: n per team, all different, picked at random.
+  function dealLegends(n) {
+    const all = shuffle(LEGENDARIES());
+    return [all.slice(0, n), all.slice(n, n * 2)];
+  }
+  // Best non-Legendary deck for a coach, plus the given Legendary cards.
+  function deckWithLegends(coach, legendIds) {
+    const deck = [];
+    let guard = 0;
+    while (deck.length < RULES.deck - legendIds.length && guard++ < 500) {
+      const rarity = rollRarity(), count = (id) => deck.filter((x) => x === id).length;
+      const offer = shuffle(PLAYERS.filter((p) => p.g === coach.group && p.r === rarity && count(p.id) < 2).map((p) => p.id)).slice(0, 3);
+      if (!offer.length) continue;
+      deck.push(offer.slice().sort((a, b) => cardValue(byId(b)) - cardValue(byId(a)))[0]);
+    }
+    return deck.concat(legendIds);
+  }
+
   // ---------- Match ----------
   let uid = 1;
   function makeSide(coach, deckIds, name) {
@@ -153,7 +173,7 @@
     const fx = card.fx;
     if (!fx) return null;
     if (fx.dmg) return 'enemyAny';
-    if (fx.steal || fx.destroy || fx.lock) return 'enemyUnit';
+    if (fx.steal || fx.destroy || fx.lock || fx.control) return 'enemyUnit';
     if (fx.buff) return 'friendUnit';
     return null;
   }
@@ -205,10 +225,31 @@
       }
       if (fx.steal && target) { const f = findUnit(m, target.unit); if (f) { f.u.p = Math.max(0, f.u.p - fx.steal); log(m, `${card.n} steals: ${f.u.n} -${fx.steal} Points.`); } }
       if (fx.buff && target) { const f = findUnit(m, target.unit); if (f) { f.u.p += 1; f.u.s += 1; f.u.maxS += 1; log(m, `Assist! ${f.u.n} +1/+1.`); } }
-      if (fx.heal) { s.hype = Math.min(RULES.maxHype, s.hype + fx.heal); log(m, `The crowd goes wild: +${fx.heal} Hype.`); }
+      if (fx.heal) {
+        // Duncan's heal ("over") ignores the Hype cap, so it works even at full Hype.
+        s.hype = fx.over ? s.hype + fx.heal : Math.max(s.hype, Math.min(RULES.maxHype, s.hype + fx.heal));
+        log(m, `The crowd goes wild: +${fx.heal} Hype.`);
+        ev(m, { type: 'heal', side: sideIdx, n: fx.heal });
+      }
       if (fx.destroy && target) { const f = findUnit(m, target.unit); if (f) { f.u.s = 0; log(m, `Dream Shake! ${f.u.n} is gone.`); ev(m, { type: 'hit', target: 'unit', uid: f.u.uid, n: 'OUT' }); } }
       if (fx.lock && target) { const f = findUnit(m, target.unit); if (f) { f.u.locked = true; log(m, `Lock Down! ${f.u.n} can't attack next turn.`); ev(m, { type: 'hit', target: 'unit', uid: f.u.uid, n: 'LOCK' }); } }
-      if (fx.wipe) { for (const u of op.court) { u.s = 0; ev(m, { type: 'hit', target: 'unit', uid: u.uid, n: 'OUT' }); } log(m, `${card.n} clears the court!`); }
+      if (fx.wipe) {
+        // Clears both courts. Only the card that did it stays.
+        for (const side of m.sides) for (const u of side.court) if (u !== self) { u.s = 0; ev(m, { type: 'hit', target: 'unit', uid: u.uid, n: 'OUT' }); }
+        log(m, `${card.n} clears both courts!`);
+      }
+      if (fx.control && target) {
+        const f = findUnit(m, target.unit);
+        if (f && f.side === op) {
+          op.court.splice(op.court.indexOf(f.u), 1);
+          if (s.court.length < RULES.court) {
+            f.u.attacks = 0; f.u.locked = false;
+            s.court.push(f.u);
+            log(m, `The Worm! ${card.n} takes control of ${f.u.n}.`);
+            ev(m, { type: 'hit', target: 'unit', uid: f.u.uid, n: 'MINE' });
+          } else { log(m, `${f.u.n} had nowhere to go and fouled out.`); }
+        }
+      }
       if (fx.bench) summon(s, BENCH);
       if (fx.buffAll) for (const u of s.court) if (u !== self) { u.p += fx.buffAll; u.s += fx.buffAll; u.maxS += fx.buffAll; }
       if (fx.wall) { for (const u of s.court) if (u !== self) { u.s += fx.wall; u.maxS += fx.wall; } log(m, `Great Wall! ${card.n}'s teammates get +${fx.wall} Stamina.`); }
@@ -293,12 +334,16 @@
     const s = m.sides[sideIdx], op = m.sides[1 - sideIdx];
     if (m.winner !== null) return null;
     // 1. Play the most expensive card it can afford (Timeout first if it unlocks something).
-    const playable = s.hand.filter((c) => !c.spell && canPlay(m, sideIdx, c)).sort((a, b) => b.c - a.c);
+    const power = (side) => side.court.reduce((n, u) => n + attackOf(side, u) + u.s, 0);
+    const playable = s.hand.filter((c) => !c.spell && canPlay(m, sideIdx, c))
+      .filter((c) => !(c.fx && c.fx.wipe) || power(op) > power(s)) // only clear both courts when behind
+      .filter((c) => !(c.fx && c.fx.control) || op.court.length) // nothing to take yet
+      .sort((a, b) => b.c - a.c);
     const timeout = s.hand.find((c) => c.spell);
     if (timeout && !playable.length && s.hand.some((c) => !c.spell && c.c === s.energy + 1) && s.court.length < RULES.court) return { type: 'play', uid: timeout.uid };
     if (playable.length) {
       const c = playable[0];
-      return { type: 'play', uid: c.uid, target: aiTarget(m, sideIdx, targetKind(c), c.fx && (c.fx.destroy ? 99 : c.fx.dmg || c.fx.steal)) };
+      return { type: 'play', uid: c.uid, target: aiTarget(m, sideIdx, targetKind(c), c.fx && (c.fx.destroy || c.fx.control ? 99 : c.fx.dmg || c.fx.steal)) };
     }
     // 2. Coach power.
     if (canPower(m, sideIdx)) return { type: 'power', target: aiTarget(m, sideIdx, powerTargetKind(s.coach), 1) };
@@ -348,6 +393,6 @@
   }
 
   const API = { PLAYERS, COACHES, RULES, byId, draftOffer, aiDraft, newMatch, playCard, attack, usePower, endTurn, canPlay, canPower,
-    targetKind, validTargets, poss, attackTargets, powerTargetKind, attackOf, aiNextAction, runAction, shuffle, pick, cardValue };
+    targetKind, validTargets, dealLegends, deckWithLegends, LEGENDARIES, poss, attackTargets, powerTargetKind, attackOf, aiNextAction, runAction, shuffle, pick, cardValue };
   if (typeof module !== 'undefined') module.exports = API; else root.Engine = API;
 })(typeof window !== 'undefined' ? window : globalThis);

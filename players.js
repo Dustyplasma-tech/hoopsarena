@@ -1,4 +1,4 @@
-// 161 players (150 current + 11 Legends). Rarity follows NBA 2K27 overall ratings.
+// 162 players (150 current + 12 Legends). Rarity follows NBA 2K27 overall ratings.
 var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic","c":5,"p":5,"s":4,"kw":[],"fx":{"dmg":3},"txt":"Clutch: deal 3 damage","ph":"curry","ovr":93},
 {"id":2,"n":"Shai Gilgeous-Alexander","t":"Thunder","g":"Guards","r":"Legendary","c":7,"p":6,"s":8,"kw":["dd"],"fx":null,"txt":"Double-Double","ph":"sga","ovr":97},
 {"id":3,"n":"Luka Doncic","t":"Lakers","g":"Guards","r":"Legendary","c":7,"p":9,"s":6,"kw":[],"fx":{"draw":1},"txt":"Clutch: draw a card","ph":"luka","ovr":96},
@@ -149,15 +149,16 @@ var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic
 {"id":148,"n":"Brook Lopez","t":"Clippers","g":"Bigs","r":"Common","c":1,"p":1,"s":1,"kw":[],"fx":{"dmg":2},"txt":"Clutch: deal 2 damage","ovr":null,"ph":"p3448"},
 {"id":149,"n":"Al Horford","t":"Warriors","g":"Bigs","r":"Common","c":2,"p":2,"s":2,"kw":[],"fx":{"heal":4},"txt":"Clutch: restore 4 Hype","ovr":null,"ph":"p3213"},
 {"id":150,"n":"Steven Adams","t":"Rockets","g":"Bigs","r":"Common","c":2,"p":1,"s":4,"kw":["defender"],"fx":null,"txt":"Defender","ovr":null,"ph":"p2991235"},
-{"id":151,"n":"Michael Jordan","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":9,"s":9,"kw":["fast"],"fx":{"wipe":1},"txt":"Fast Break. Clutch: clear the enemy court","ph":"jordan","ovr":null},
+{"id":151,"n":"Michael Jordan","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":9,"s":9,"kw":[],"fx":{"wipe":1},"txt":"Clutch: clear BOTH courts","ph":"jordan","ovr":null},
 {"id":152,"n":"Kobe Bryant","t":"Lakers","g":"Legends","r":"Legendary","c":8,"p":8,"s":7,"kw":["cleave","fast"],"fx":null,"txt":"Fast Break. Mamba: hits the target's neighbors too","ph":"kobe","ovr":null},
 {"id":153,"n":"Magic Johnson","t":"Lakers","g":"Legends","r":"Legendary","c":8,"p":6,"s":8,"kw":[],"fx":{"draw":2,"buffAll":2},"txt":"Clutch: draw 2, your other players +2/+2","ph":"magic","ovr":null},
 {"id":154,"n":"Larry Bird","t":"Celtics","g":"Legends","r":"Legendary","c":8,"p":7,"s":7,"kw":[],"fx":{"rand":[3,3]},"txt":"Clutch: 3 damage to 3 random enemies","ph":"bird","ovr":null},
 {"id":155,"n":"Shaquille O'Neal","t":"Lakers","g":"Legends","r":"Legendary","c":8,"p":8,"s":10,"kw":["defender"],"fx":{"aoe":3},"txt":"Defender. Clutch: 3 damage to all enemies","ph":"shaq","ovr":null},
 {"id":156,"n":"Kareem Abdul-Jabbar","t":"Lakers","g":"Legends","r":"Legendary","c":8,"p":7,"s":9,"kw":["defender","block"],"fx":{"dmg":4},"txt":"Defender. Block. Skyhook: deal 4 damage","ph":"kareem","ovr":null},
-{"id":157,"n":"Tim Duncan","t":"Spurs","g":"Legends","r":"Legendary","c":8,"p":6,"s":10,"kw":["defender"],"fx":{"heal":10},"txt":"Defender. Clutch: your coach +10 Hype","ph":"duncan","ovr":null},
+{"id":157,"n":"Tim Duncan","t":"Spurs","g":"Legends","r":"Legendary","c":8,"p":6,"s":10,"kw":["defender"],"fx":{"heal":10,"over":1},"txt":"Defender. Clutch: +10 Hype, even past full","ph":"duncan","ovr":null},
 {"id":158,"n":"Hakeem Olajuwon","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":8,"kw":["block"],"fx":{"destroy":1},"txt":"Block. Dream Shake: remove an enemy player","ph":"hakeem","ovr":null},
 {"id":159,"n":"Dirk Nowitzki","t":"Mavericks","g":"Legends","r":"Legendary","c":8,"p":8,"s":8,"kw":[],"fx":{"face":4,"draw":2},"txt":"Clutch: 4 damage to enemy coach, draw 2","ph":"dirk","ovr":null},
 {"id":160,"n":"LeBron James","t":"76ers","g":"Legends","r":"Legendary","c":8,"p":8,"s":8,"kw":["leader"],"fx":{"face":5},"txt":"Leader. Clutch: 5 damage to enemy coach","ph":"lebron","ovr":91},
-{"id":161,"n":"Yao Ming","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":10,"kw":["defender","block"],"fx":{"wall":2},"txt":"Defender. Block. Great Wall: your other players +2 Stamina","ph":"yao","ovr":null}];
+{"id":161,"n":"Yao Ming","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":10,"kw":["defender","block"],"fx":{"wall":2},"txt":"Defender. Block. Great Wall: your other players +2 Stamina","ph":"yao","ovr":null},
+{"id":162,"n":"Dennis Rodman","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":6,"s":8,"kw":["rebound"],"fx":{"control":1},"txt":"Rebound. The Worm: steal an enemy player","ph":"rodman","ovr":null}];
 if (typeof module!=='undefined') module.exports=PLAYERS;
