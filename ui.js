@@ -19,6 +19,9 @@
   const P = () => (mode === 'pvp' ? match.turn : 0);
   const isHuman = (i) => mode === 'pvp' || i === 0;
 
+  const S_fx = (n) => window.Sound && window.Sound.fx(n);
+  const soundIcon = () => (window.Sound && window.Sound.on ? '🔊' : '🔇');
+  function toggleSound() { if (window.Sound) { const on = window.Sound.toggle(); toast(on ? 'Sound on' : 'Sound off'); } }
   function toast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('on');
@@ -82,7 +85,9 @@
       <li>Orange = Points (damage). Red = Stamina (health). At 0 Stamina a player fouls out.</li>
       <li>⚡ Fast Break: attacks right away. 🛡️ Defender: must be attacked first. ✋ Block: ignores the first hit. 🔁 Rebound: draw a card when it fouls out. ⭐ Leader: your other players +1 Points. ✌️ Double-Double: attacks twice. 🐍 Mamba: also hits the players next to the target. 🔒 Lock Down: the locked player can't attack on its next turn.</li>
       <li><b>Clutch</b> happens when you play the card.</li>
-      <li>Your coach power costs 2 energy, once per turn.</li>
+      <li>Your coach power costs 2 energy, once per turn. Pat Riley's Big Trade costs 3 energy and picks any card in the game, but only 2 times per game.</li>
+      <li>🔒 A locked player shows a big lock and can't attack until the lock wears off at the end of its turn.</li>
+      <li>🔊 Tap the speaker button to turn music and sounds on or off.</li>
       <li><b>1 Player:</b> draft 20 cards and try to win 12 games before you lose 3, or play a quick game.</li>
       <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. With <b>Preset teams</b>, each team gets 2 random Legends, shown at your first turn. With <b>Each player drafts</b>, both players draft their own 20 cards first.</li></ul>`;
   const verLine = () => `<button class="verbtn" id="ver">Version ${VER.v} · ${VER.date}</button>`;
@@ -97,7 +102,7 @@
 
   function home() {
     match = null; mode = 'run'; pvp = null; passing = false;
-    app.innerHTML = `<div class="center homepage">
+    app.innerHTML = `<button class="secondary homesnd" id="snd">${soundIcon()}</button><div class="center homepage">
       <img src="logos/NBA.png" alt="" style="height:90px" onerror="this.outerHTML='<div class=ball>🏀</div>'"><h1>HOOPS ARENA</h1>
       <button id="one" class="bigmode">🏀 1 Player<span>vs the computer</span></button>
       <button id="two" class="bigmode pvpbtn">👥 2 Players<span>one phone</span></button>
@@ -106,6 +111,7 @@
       ${verLine()}</div>`;
     document.getElementById('one').onclick = onePlayerMenu;
     document.getElementById('two').onclick = twoPlayerMenu;
+    document.getElementById('snd').onclick = (ev) => { toggleSound(); ev.currentTarget.textContent = soundIcon(); };
     bindVer();
   }
 
@@ -147,8 +153,8 @@
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2 ${color ? `style="color:${color}"` : ''}>${title}</h2><span></span></div>
       <div class="center" style="justify-content:flex-start">${E.COACHES.map((c) => `
         <button class="coach" data-id="${c.id}" style="--c:${c.color}">${coachFace(c, 'cface')}<div><b>${c.name}</b><p class="muted" style="margin-top:2px">${c.bio}</p>
-        <p>Drafts <b style="font-size:14px">${c.group}</b> + Legends</p>
-        <p>Power (2): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}</div>`;
+        <p>Drafts <b style="font-size:14px">${c.group === 'All' ? 'every group' : c.group}</b> + Legends</p>
+        <p>Power (${E.powerCost(c)}): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}</div>`;
     document.getElementById('back').onclick = back;
     app.querySelectorAll('.coach').forEach((b) => (b.onclick = () => done(coachById(b.dataset.id))));
   }
@@ -158,8 +164,8 @@
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2 style="color:${color}">${title}</h2><span></span></div>
       <div class="center" style="justify-content:flex-start">${E.COACHES.map((c) => `
         <button class="coach" data-id="${c.id}" style="--c:${c.color}">${coachFace(c, 'cface')}<div><b>${c.name}</b>
-        <p>Drafts <b style="font-size:14px">${c.group}</b> + Legends</p>
-        <p>Power (2): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}
+        <p>Drafts <b style="font-size:14px">${c.group === 'All' ? 'every group' : c.group}</b> + Legends</p>
+        <p>Power (${E.powerCost(c)}): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}
         <div class="chosen-coach" id="chosen"><div class="muted">Tap a coach to select it.</div></div>
         <button id="confirm" disabled>Confirm</button></div>`;
     document.getElementById('back').onclick = back;
@@ -168,7 +174,7 @@
       chosen = coachById(b.dataset.id);
       app.querySelectorAll('.coach').forEach((x) => x.classList.toggle('picked', x === b));
       document.getElementById('chosen').innerHTML = `<div class="muted">Selected coach</div>
-        <div class="chosen-row" style="--c:${chosen.color}">${coachFace(chosen, 'cface')}<div><b>${chosen.name}</b><br><span class="muted">${chosen.group} · ${chosen.power}</span></div></div>`;
+        <div class="chosen-row" style="--c:${chosen.color}">${coachFace(chosen, 'cface')}<div><b>${chosen.name}</b><br><span class="muted">${chosen.group === 'All' ? 'Every group' : chosen.group} · ${chosen.power}</span></div></div>`;
       btn.disabled = false;
       btn.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }));
@@ -336,7 +342,7 @@
     const last = u.id === 'bench' ? 'Bench' : parts[parts.length - 1].length > 3 ? parts[parts.length - 1] : u.n;
     const sync = u.r === 'Legendary' ? `;animation-delay:-${(Date.now() % 6000) / 1000}s` : '';
     return `<div class="${cls.join(' ')}" data-unit="${u.uid}" style="--t1:${u.t ? c1 : '#334155'}${sync}">
-      <div class="tags">${tags}</div>${art(u)}<div class="name">${esc(last)}</div>
+      <div class="tags">${tags}</div>${u.locked ? '<div class="lockbadge" title="Locked: can\'t attack this turn">🔒<span>LOCKED</span></div>' : ''}${art(u)}<div class="name">${esc(last)}</div>
       <div class="stats"><span class="pts">${atk}</span><span class="sta ${u.s < u.maxS ? 'hurt' : ''}">${u.s}</span></div></div>`;
   }
 
@@ -370,8 +376,10 @@
       ${coachBar(me)}
       <div class="hand">${handHTML}</div>
       <div class="controls">
-        ${ui.mode ? `<button class="secondary" id="cancel">Cancel</button>` : `<button class="secondary" id="quit">⌂</button>`}
-        <button class="power" id="power" style="--c:${S.coach.color}" ${myTurn && E.canPower(m, me) && !ui.mode ? '' : 'disabled'}>${S.coach.power} (2)</button>
+        ${ui.mode ? `<button class="secondary" id="cancel">Cancel</button>` : `<button class="secondary narrow" id="quit">⌂</button>`}
+        <button class="secondary narrow sndbtn" id="snd">${soundIcon()}</button>
+        <div class="helpwrap" id="helpwrap"><button class="secondary narrow helpq" id="helpq">?</button>${abilityNotes()}</div>
+        <button class="power" id="power" style="--c:${S.coach.color}" ${myTurn && E.canPower(m, me) && !ui.mode ? '' : 'disabled'}>${S.coach.power} (${E.powerCost(S.coach)})${S.coach.uses ? ` · ${S.powerLeft} left` : ''}</button>
         <button id="end" ${myTurn && !ui.mode ? '' : 'disabled'}>End turn</button></div>
       <div class="muted" style="text-align:center;font-size:12px">${pText}</div></div>`;
     bindMatch();
@@ -383,13 +391,16 @@
     const evs = match.events.splice(0);
     for (const e of evs) {
       if (e.type === 'play') { legendEntrance(e.uid); continue; }
+      if (e.type === 'trade') { S_fx('trade'); continue; }
       if (e.type === 'heal') {
-        const bar = app.querySelector(`.coachbar[data-coach="${e.side}"]`);
+        S_fx('heal');
+        const bar = e.target === 'unit' ? app.querySelector(`[data-unit="${e.uid}"]`) : app.querySelector(`.coachbar[data-coach="${e.side}"]`);
         if (bar) { const f = document.createElement('div'); f.className = 'float heal'; f.textContent = '+' + e.n; bar.appendChild(f); }
         continue;
       }
       if (e.type !== 'hit' && e.type !== 'block') continue;
       const el = e.target === 'coach' ? app.querySelector(`.coachbar[data-coach="${e.side}"]`) : app.querySelector(`[data-unit="${e.uid}"]`);
+      S_fx(e.n === 'LOCK' ? 'lock' : 'hit');
       if (!el) continue;
       el.classList.add('shake');
       const f = document.createElement('div');
@@ -398,10 +409,58 @@
     }
   }
 
+  function abilityNotes() {
+    const row = (icon, name, txt) => `<div class="an-row"><span class="an-i">${icon}</span><div><b>${name}</b> ${txt}</div></div>`;
+    return `<div class="abilitynotes" onclick="event.stopPropagation()"><div class="an-head">Ability notes</div>
+      ${row('⚡', 'Fast Break', 'attacks the turn it comes in.')}
+      ${row('🛡️', 'Defender', 'must be attacked first.')}
+      ${row('✋', 'Block', 'ignores the first hit it takes.')}
+      ${row('🔁', 'Rebound', 'draw a card when it fouls out.')}
+      ${row('⭐', 'Leader', 'your other players get +1 Points.')}
+      ${row('✌️', 'Double-Double', 'attacks twice each turn.')}
+      ${row('🐍', 'Mamba', 'also hits the players next to the target.')}
+      ${row('🔒', 'Lock Down', "the locked player can't attack on its next turn.")}
+      ${row('🎯', 'Clutch', 'happens once, when you play the card (damage, draw, heal, buffs and more).')}
+      ${row('👑', 'Legends', 'MJ clears both courts · Rodman steals a player · Wade takes a player’s Stamina · Hakeem Big Dream 5 + 5 · Duncan +10 Hype past full.')}
+      ${row('🧑‍💼', 'Coach power', "2 energy, once per turn. Riley's Big Trade: 3 energy, any card, 2 per game.")}
+      <div class="an-foot">Orange = Points (damage) · Red = Stamina (health)</div></div>`;
+  }
+  document.addEventListener('click', () => { const h = document.getElementById('helpwrap'); if (h) h.classList.remove('open'); });
+
+  // Riley's Big Trade: browse every card in the game and pick one for your hand.
+  function tradePicker(me) {
+    const m = match, S = m.sides[me];
+    const all = E.PLAYERS.slice().sort((a, b) => (b.r === 'Legendary') - (a.r === 'Legendary') || b.c - a.c || a.n.localeCompare(b.n));
+    let filter = 'Legend', text = '';
+    const o = overlay(`<h2>Big Trade</h2><div class="muted">Pick any card for your hand. ${S.powerLeft} trade${S.powerLeft === 1 ? '' : 's'} left this game.</div>
+      <input id="tq" class="search" placeholder="Search a player or team" autocomplete="off">
+      <div class="chips">${['Legend', 'All', '1-3', '4-6', '7+'].map((f) => `<button class="chip" data-f="${f}">${f === 'Legend' ? '👑 Legends' : f === 'All' ? 'All' : 'Cost ' + f}</button>`).join('')}</div>
+      <div class="pickgrid" id="pg"></div><button class="secondary" id="tx">Cancel</button>`);
+    o.classList.add('tradeov');
+    const grid = o.querySelector('#pg');
+    const show = () => {
+      o.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === filter));
+      const t = text.trim().toLowerCase();
+      const list = all.filter((p) => (filter === 'All' || (filter === 'Legend' ? p.r === 'Legendary' : filter === '1-3' ? p.c <= 3 : filter === '4-6' ? p.c >= 4 && p.c <= 6 : p.c >= 7))
+        && (!t || p.n.toLowerCase().includes(t) || p.t.toLowerCase().includes(t)));
+      grid.innerHTML = list.map((p) => cardHTML(p, 'pick', `data-pid="${p.id}"`)).join('') || '<div class="muted">No players found.</div>';
+      grid.querySelectorAll('[data-pid]').forEach((el) => (el.onclick = () => {
+        o.remove();
+        if (E.usePower(m, me, { card: +el.dataset.pid })) { S_fx('trade'); toast(`${E.byId(+el.dataset.pid).n} joins your hand!`); }
+        ui = { mode: null }; renderMatch();
+      }));
+    };
+    o.querySelectorAll('.chip').forEach((c) => (c.onclick = () => { filter = c.dataset.f; show(); }));
+    o.querySelector('#tq').oninput = (e) => { text = e.target.value; if (text) filter = 'All'; show(); };
+    o.querySelector('#tx').onclick = () => o.remove();
+    show();
+  }
+
   // A Legend checking in gets a big splash and slams onto the court.
   function legendEntrance(uid) {
     const found = match.sides.map((s) => s.court.find((u) => u.uid === uid)).find(Boolean);
-    if (!found || found.r !== 'Legendary') return;
+    if (!found || found.r !== 'Legendary') { S_fx('play'); return; }
+    S_fx('legend');
     const el = app.querySelector(`[data-unit="${uid}"]`);
     if (el) el.classList.add('legend-enter');
     document.querySelectorAll('.legend-splash').forEach((x) => x.remove());
@@ -420,13 +479,17 @@
       if (mode === 'practice') return confirmBox('Leave this game?', onePlayerMenu);
       confirmBox('Leave this game? It counts as a loss.', () => { run.losses++; if (run.losses >= 3) run.phase = 'done'; save(); match = null; hub(); });
     };
+    // Ability notes: hover on a computer, tap on iPhone/iPad (tap again or tap anywhere to close).
+    q('helpq').onclick = (ev) => { ev.stopPropagation(); q('helpwrap').classList.toggle('open'); };
+    q('snd').onclick = () => { toggleSound(); q('snd').textContent = soundIcon(); };
     if (q('cancel')) q('cancel').onclick = () => { ui = { mode: null }; renderMatch(); };
     q('end').onclick = () => {
-      ui = { mode: null }; E.endTurn(m);
+      ui = { mode: null }; E.endTurn(m); S_fx('turn');
       if (mode === 'pvp') { if (m.winner === null) passScreen(); else renderMatch(); }
       else { renderMatch(); aiTurn(); }
     };
     q('power').onclick = () => {
+      if (m.sides[me].coach.id === 'gm') return tradePicker(me);
       const kind = E.powerTargetKind(m.sides[me].coach);
       if (!kind) { E.usePower(m, me); renderMatch(); return; }
       ui = { mode: 'power', targets: E.validTargets(m, me, kind, null) };
@@ -498,6 +561,7 @@
     if (!match || match.done) return;
     match.done = true;
     const w = match.winner;
+    S_fx(mode === 'pvp' || w === 0 ? 'win' : 'hit');
     let title, icon, extra = '';
     if (mode === 'pvp') { title = `Player ${w + 1} wins!`; icon = '🏆'; }
     else {

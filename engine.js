@@ -6,7 +6,12 @@
     { id: 'splash', name: 'Steve Kerr', short: 'Kerr', ph: 'kerr', group: 'Guards', power: 'Three Ball', powerText: 'Deal 1 damage to an enemy player or the enemy coach.', bio: '9 rings as player and coach. Built the Warriors around shooters.', color: '#f59e0b' },
     { id: 'hustle', name: 'Phil Jackson', short: 'Jackson', ph: 'phil', group: 'Wings', power: 'Sub In', powerText: 'Put a 1/1 Bench Player on the court.', bio: '11 titles as coach with Jordan, Pippen, Kobe and Shaq.', color: '#10b981' },
     { id: 'paint', name: 'Gregg Popovich', short: 'Popovich', ph: 'pop', group: 'Bigs', power: 'Box Out', powerText: 'Give one of your players +2 Stamina.', bio: '5 titles with Duncan and the Spurs big men.', color: '#6366f1' },
+    { id: 'gm', name: 'Pat Riley', short: 'Riley', ph: 'riley', group: 'All', power: 'Big Trade', powerText: 'Pick ANY card in the game, Legends too, and add it to your hand. Only 2 times per game.', bio: 'Showtime Lakers coach, then built 3 title teams as Heat boss.', color: '#e11d48', uses: 2, cost: 3 },
   ];
+  // Riley ('All') drafts from every group except the retired Legends.
+  // Coach power cost: 2 energy, except Riley's Big Trade (3).
+  const powerCost = (coach) => coach.cost || RULES.powerCost;
+  const inGroup = (p, coach) => (coach.group === 'All' ? p.g !== 'Legends' : p.g === coach.group);
 
   const RULES = { hype: 25, maxHype: 30, maxEnergy: 10, court: 5, hand: 8, deck: 20, powerCost: 2, winsToFinish: 12, lossesToEnd: 3 };
   const BENCH = { id: 'bench', n: 'Bench Player', t: '', g: 'Token', r: 'Common', c: 1, p: 1, s: 1, kw: [], fx: null, txt: '' };
@@ -33,9 +38,9 @@
   function draftOffer(coach, deckIds) {
     const rarity = isLegendRound(deckIds.length) ? 'Legendary' : rollRarity();
     const count = (id) => deckIds.filter((x) => x === id).length;
-    let pool = PLAYERS.filter((p) => (p.g === coach.group || (rarity === 'Legendary' && p.g === 'Legends')) && p.r === rarity);
+    let pool = PLAYERS.filter((p) => (inGroup(p, coach) || (rarity === 'Legendary' && p.g === 'Legends')) && p.r === rarity);
     pool = pool.filter((p) => count(p.id) < (p.r === 'Legendary' ? 1 : 2));
-    if (pool.length < 3) pool = PLAYERS.filter((p) => p.g === coach.group && p.r !== 'Legendary' && count(p.id) < 2);
+    if (pool.length < 3) pool = PLAYERS.filter((p) => inGroup(p, coach) && p.r !== 'Legendary' && count(p.id) < 2);
     return shuffle(pool.slice()).slice(0, 3).map((p) => p.id);
   }
 
@@ -71,7 +76,7 @@
     let guard = 0;
     while (deck.length < RULES.deck - legendIds.length && guard++ < 500) {
       const rarity = rollRarity(), count = (id) => deck.filter((x) => x === id).length;
-      const offer = shuffle(PLAYERS.filter((p) => p.g === coach.group && p.r === rarity && count(p.id) < 2).map((p) => p.id)).slice(0, 3);
+      const offer = shuffle(PLAYERS.filter((p) => inGroup(p, coach) && p.r === rarity && count(p.id) < 2).map((p) => p.id)).slice(0, 3);
       if (!offer.length) continue;
       deck.push(offer.slice().sort((a, b) => cardValue(byId(b)) - cardValue(byId(a)))[0]);
     }
@@ -81,7 +86,7 @@
   // ---------- Match ----------
   let uid = 1;
   function makeSide(coach, deckIds, name) {
-    return { name, coach, hype: RULES.hype, energy: 0, maxEnergy: 0, deck: shuffle(deckIds.map((id) => byId(id))), hand: [], court: [], powerUsed: false, fatigue: 1 };
+    return { name, coach, hype: RULES.hype, energy: 0, maxEnergy: 0, deck: shuffle(deckIds.map((id) => byId(id))), hand: [], court: [], powerUsed: false, powerLeft: coach.uses || Infinity, fatigue: 1 };
   }
 
   function newMatch(myCoach, myDeck, aiCoach, aiDeck, names) {
@@ -116,13 +121,14 @@
     s.maxEnergy = Math.min(RULES.maxEnergy, s.maxEnergy + 1);
     s.energy = s.maxEnergy;
     s.powerUsed = false;
-    for (const u of s.court) { u.attacks = u.locked ? 0 : u.kw.includes('dd') ? 2 : 1; if (u.locked) log(m, `${u.n} is locked down this turn.`); u.locked = false; }
+    for (const u of s.court) { u.attacks = u.locked ? 0 : u.kw.includes('dd') ? 2 : 1; if (u.locked) log(m, `${u.n} is locked down this turn.`); }
     draw(m, s);
     log(m, `${poss(s)} turn.`);
   }
 
   function endTurn(m) {
     if (m.winner !== null) return;
+    for (const u of m.sides[m.turn].court) u.locked = false; // lock wears off after the locked player's turn
     m.turn = 1 - m.turn;
     startTurn(m);
   }
@@ -173,7 +179,7 @@
     const fx = card.fx;
     if (!fx) return null;
     if (fx.dmg) return 'enemyAny';
-    if (fx.steal || fx.destroy || fx.lock || fx.control || fx.dream) return 'enemyUnit';
+    if (fx.steal || fx.destroy || fx.lock || fx.control || fx.dream || fx.drain) return 'enemyUnit';
     if (fx.buff) return 'friendUnit';
     return null;
   }
@@ -259,6 +265,16 @@
         const t = pick(opts);
         if (t) damageUnit(m, op, t, fx.rand[0]); else damageCoach(m, op, fx.rand[0]);
       }
+      if (fx.drain && target) {
+        // Wade: take all of an enemy player's Stamina and add it to his own.
+        const f = findUnit(m, target.unit);
+        if (f && f.side === op && f.u.s > 0) {
+          const n = f.u.s; f.u.s = 0; self.s += n; self.maxS += n;
+          log(m, `Flash! ${card.n} takes ${f.u.n}'s ${n} Stamina.`);
+          ev(m, { type: 'hit', target: 'unit', uid: f.u.uid, n: 'OUT' });
+          ev(m, { type: 'heal', target: 'unit', uid: self.uid, n });
+        }
+      }
       if (fx.dream) {
         // Deal fx.dream to an enemy player (if there is one) and to the enemy coach.
         const f = target && findUnit(m, target.unit);
@@ -312,7 +328,8 @@
   }
   function canPower(m, sideIdx) {
     const s = m.sides[sideIdx];
-    if (m.winner !== null || m.turn !== sideIdx || s.powerUsed || s.energy < RULES.powerCost) return false;
+    if (m.winner !== null || m.turn !== sideIdx || s.powerUsed || s.energy < powerCost(s.coach)) return false;
+    if (s.coach.id === 'gm' && (s.powerLeft <= 0 || s.hand.length >= RULES.hand)) return false;
     if (s.coach.id === 'hustle' && s.court.length >= RULES.court) return false;
     if (s.coach.id === 'paint' && !s.court.length) return false;
     return true;
@@ -320,8 +337,16 @@
   function usePower(m, sideIdx, target) {
     if (!canPower(m, sideIdx)) return false;
     const s = m.sides[sideIdx], op = m.sides[1 - sideIdx];
-    s.energy -= RULES.powerCost; s.powerUsed = true;
-    if (s.coach.id === 'splash') {
+    s.energy -= powerCost(s.coach); s.powerUsed = true;
+    if (s.coach.id === 'gm') {
+      // target = {card: id} chosen by the player; the computer picks the best card it can play soon.
+      let p = target && target.card && byId(target.card);
+      if (!p) p = pick(PLAYERS.filter((c) => c.c <= Math.max(s.maxEnergy + 1, 4)).sort((a, b) => cardValue(b) - cardValue(a)).slice(0, 12));
+      s.powerLeft--;
+      s.hand.push({ ...p, uid: uid++ });
+      log(m, `Big Trade! ${poss(s)} coach gets ${p.n}. (${s.powerLeft} left)`);
+      ev(m, { type: 'trade', side: sideIdx });
+    } else if (s.coach.id === 'splash') {
       if (target && target.coach !== undefined) damageCoach(m, op, 1, 'Three Ball');
       else { const f = target && findUnit(m, target.unit); if (f) damageUnit(m, f.side, f.u, 1); else damageCoach(m, op, 1, 'Three Ball'); }
       cleanup(m);
@@ -349,10 +374,10 @@
     if (timeout && !playable.length && s.hand.some((c) => !c.spell && c.c === s.energy + 1) && s.court.length < RULES.court) return { type: 'play', uid: timeout.uid };
     if (playable.length) {
       const c = playable[0];
-      return { type: 'play', uid: c.uid, target: aiTarget(m, sideIdx, targetKind(c), c.fx && (c.fx.destroy || c.fx.control ? 99 : c.fx.dmg || c.fx.steal || c.fx.dream)) };
+      return { type: 'play', uid: c.uid, target: aiTarget(m, sideIdx, targetKind(c), c.fx && (c.fx.destroy || c.fx.control || c.fx.drain ? 99 : c.fx.dmg || c.fx.steal || c.fx.dream)) };
     }
-    // 2. Coach power.
-    if (canPower(m, sideIdx)) return { type: 'power', target: aiTarget(m, sideIdx, powerTargetKind(s.coach), 1) };
+    // 2. Coach power. Riley saves his 2 trades until turn 5 or later.
+    if (canPower(m, sideIdx) && !(s.coach.id === 'gm' && s.maxEnergy < 5)) return { type: 'power', target: aiTarget(m, sideIdx, powerTargetKind(s.coach), 1) };
     // 3. Attacks.
     const attacker = s.court.find((u) => u.attacks > 0 && attackOf(s, u) > 0);
     if (attacker) return { type: 'attack', uid: attacker.uid, target: aiAttackTarget(m, sideIdx, attacker) };
@@ -398,7 +423,7 @@
     return false;
   }
 
-  const API = { PLAYERS, COACHES, RULES, byId, draftOffer, aiDraft, newMatch, playCard, attack, usePower, endTurn, canPlay, canPower,
+  const API = { powerCost, PLAYERS, COACHES, RULES, byId, draftOffer, aiDraft, newMatch, playCard, attack, usePower, endTurn, canPlay, canPower,
     targetKind, validTargets, dealLegends, deckWithLegends, LEGENDARIES, poss, attackTargets, powerTargetKind, attackOf, aiNextAction, runAction, shuffle, pick, cardValue };
   if (typeof module !== 'undefined') module.exports = API; else root.Engine = API;
 })(typeof window !== 'undefined' ? window : globalThis);

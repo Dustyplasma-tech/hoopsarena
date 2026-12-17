@@ -1,4 +1,4 @@
-// 163 players (150 current + 13 Legends). Rarity follows NBA 2K27 overall ratings.
+// 164 players (150 current + 14 Legends). Rarity follows NBA 2K27 overall ratings.
 var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic","c":5,"p":5,"s":4,"kw":[],"fx":{"dmg":3},"txt":"Clutch: deal 3 damage","ph":"curry","ovr":93},
 {"id":2,"n":"Shai Gilgeous-Alexander","t":"Thunder","g":"Guards","r":"Legendary","c":7,"p":6,"s":8,"kw":["dd"],"fx":null,"txt":"Double-Double","ph":"sga","ovr":97},
 {"id":3,"n":"Luka Doncic","t":"Lakers","g":"Guards","r":"Legendary","c":7,"p":9,"s":6,"kw":[],"fx":{"draw":1},"txt":"Clutch: draw a card","ph":"luka","ovr":96},
@@ -161,5 +161,6 @@ var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic
 {"id":160,"n":"LeBron James","t":"76ers","g":"Legends","r":"Legendary","c":8,"p":8,"s":8,"kw":["leader"],"fx":{"face":5},"txt":"Leader. Clutch: 5 damage to enemy coach","ph":"lebron","ovr":91},
 {"id":161,"n":"Yao Ming","t":"Rockets","g":"Legends","r":"Legendary","c":8,"p":7,"s":10,"kw":["defender","block"],"fx":{"wall":2},"txt":"Defender. Block. Great Wall: your other players +2 Stamina","ph":"yao","ovr":null},
 {"id":162,"n":"Dennis Rodman","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":6,"s":8,"kw":["rebound"],"fx":{"control":1},"txt":"Rebound. The Worm: steal an enemy player","ph":"rodman","ovr":null},
-{"id":163,"n":"Wilt Chamberlain","t":"76ers","g":"Legends","r":"Legendary","c":8,"p":9,"s":9,"kw":["fast"],"fx":null,"txt":"Fast Break","ph":"wilt","ovr":null}];
+{"id":163,"n":"Wilt Chamberlain","t":"76ers","g":"Legends","r":"Legendary","c":8,"p":9,"s":9,"kw":["fast"],"fx":null,"txt":"Fast Break","ph":"wilt","ovr":null},
+{"id":164,"n":"Dwyane Wade","t":"Heat","g":"Legends","r":"Legendary","c":8,"p":7,"s":6,"kw":[],"fx":{"drain":1},"txt":"Flash: take an enemy's Stamina and add it to his own","ph":"wade","ovr":null}];
 if (typeof module!=='undefined') module.exports=PLAYERS;
