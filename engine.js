@@ -471,8 +471,9 @@
     PF: [60, 73, 75, 81, 102, 105, 108, 112, 113, 114, 115, 119, 123, 131, 133, 135, 136, 142, 145, 157, 159, 162, 166, 167],
     C: [101, 103, 104, 106, 107, 109, 110, 111, 116, 117, 118, 120, 121, 122, 124, 125, 126, 127, 128, 129, 130, 132, 134, 137, 138, 139, 140, 141, 143, 144, 146, 147, 148, 149, 150, 155, 156, 158, 161, 163, 169],
   };
-  // Legends have no 2K27 rating, so the showdown uses these all-time ratings.
-  const LEGEND_OVR = { 151: 99, 152: 97, 153: 98, 154: 97, 155: 98, 156: 98, 157: 97, 158: 97, 159: 95, 160: 98, 161: 92, 162: 91, 163: 98, 164: 95, 165: 94, 166: 96, 167: 95, 168: 94, 169: 96, 170: 94, 171: 87, 172: 91 };
+  // Legends: all-time NBA 2K27 ratings (2kratings.com all-time teams). Barkley, Harper and Billups are not in
+  // 2K27's all-time teams, so they use our own estimate.
+  const LEGEND_OVR = { 151: 99, 152: 99, 153: 99, 154: 99, 155: 99, 156: 96, 157: 99, 158: 99, 159: 98, 160: 99, 161: 91, 162: 93, 163: 93, 164: 97, 165: 96, 166: 98, 167: 95, 168: 96, 169: 98, 170: 98, 171: 85, 172: 90 };
   const simOvr = (p) => LEGEND_OVR[p.id] || p.ovr || 78;
   // 3 players for one position, none already taken. About 1 in 3 offers has a Legend in it.
   function fiveOffer(pos, taken = []) {

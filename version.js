@@ -1,11 +1,11 @@
 // Game version. On every update change this AND the VERSION line at the top of sw.js to the same number.
 var HOOPS_VERSION = {
-  v: '1.6.8',
+  v: '1.6.9',
   date: 'Dec 18, 2026',
   notes: [
-    'New 2 Players mode: 5 vs 5 Showdown. Pick 1 of 3 at PG, SG, SF, PF and C, then the computer plays the game.',
-    'New Legends: Ron Harper (Bulls, Defender, Lock Down) and Chauncey Billups (Pistons, Mr. Big Shot).',
-    'Dennis Rodman now wears Bulls red.',
+    '5 vs 5 Showdown now compares players by their NBA 2K27 overall rating (OVR). Pick cards show the OVR.',
+    'All player ratings updated to the current NBA 2K27 ratings.',
+    'v1.6.8: 5 vs 5 Showdown mode, Ron Harper and Chauncey Billups Legends, Bulls-red Rodman.',
     'v1.6.7: playing-days photos for Pippen, Barkley and Rodman.',
     'v1.6.6: 22 missing photos fixed. Irving deals 3, Cunningham 5 Points, Edwards is now Epic.',
     'v1.6.5: Riley Big Trade costs 5 energy. Arena background stays above the buttons.',

@@ -388,7 +388,10 @@ body.themed::after { background: radial-gradient(ellipse at center, #0b102055 20
 
 /* 5 vs 5 Showdown */
 .fivepick { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-.fiveovr { font-size: 12px; color: #cbd5e1; } .fiveovr b { color: #fde047; font-size: 14px; }
+.fivepick { position: relative; }
+.fivepick .card .cost, .fivepick .card .stats, .fivepick .card .txt { display: none; }
+.fivebadge { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: rgba(2,6,23,.88); border: 2px solid #fde047; border-radius: 12px; padding: 2px 10px; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.fivebadge b { font-size: 30px; font-weight: 900; color: #fde047; } .fivebadge span { font-size: 10px; font-weight: 800; color: #e2e8f0; letter-spacing: .5px; white-space: nowrap; }
 .fiveroster { display: flex; gap: 8px; width: 100%; max-width: 520px; margin: 6px auto; }
 .fivecol { flex: 1; min-width: 0; background: rgba(15,23,42,.75); border: 2px solid var(--pc); border-radius: 12px; padding: 6px 8px; text-align: left; }
 .fivecol > b { color: var(--pc); display: block; margin-bottom: 2px; }

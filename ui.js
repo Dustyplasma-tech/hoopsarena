@@ -167,7 +167,7 @@
     fivePick();
   }
   function fiveRosterHTML() {
-    return `<div class="fiveroster">${[0, 1].map((s) => `<div class="fivecol" style="--pc:${PCOL[s]}"><b>Player ${s + 1}</b>${E.POS_LIST.map((pos, i) => {
+    return `<div class="fiveroster">${[0, 1].map((s) => `<div class="fivecol" style="--pc:${PCOL[s]}"><b>Player ${s + 1}${five.teams[s].length ? ` <small>· team OVR ${Math.round(five.teams[s].reduce((a, id) => a + E.simOvr(E.byId(id)), 0) / five.teams[s].length)}</small>` : ''}</b>${E.POS_LIST.map((pos, i) => {
       const id = five.teams[s][i], p = id && E.byId(id);
       return `<div class="fiverow ${p ? '' : 'empty'}"><span class="pos">${pos}</span><span class="nm">${p ? esc(p.n) : '—'}</span><span class="ov">${p ? E.simOvr(p) : ''}</span></div>`;
     }).join('')}</div>`).join('')}</div>`;
@@ -176,8 +176,8 @@
     const s = five.step % 2, pos = E.POS_LIST[Math.floor(five.step / 2)];
     if (!five.offer) five.offer = E.fiveOffer(pos, five.teams.flat());
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2><span style="color:${PCOL[s]}">P${s + 1}</span> · Pick your ${pos}</h2><span class="muted">${five.step + 1}/10</span></div>
-      <div class="muted" style="text-align:center">${POS_NAME[pos]}: tap one of the three.</div>
-      <div class="offer">${five.offer.map((id) => { const p = E.byId(id); return `<div class="fivepick" data-id="${id}">${cardHTML(p, 'big')}<div class="fiveovr">${pos} · <b>${E.simOvr(p)}</b> OVR</div></div>`; }).join('')}</div>
+      <div class="muted" style="text-align:center">${POS_NAME[pos]}: tap one. Players are compared by their NBA 2K27 overall rating (OVR).</div>
+      <div class="offer">${five.offer.map((id) => { const p = E.byId(id); return `<div class="fivepick" data-id="${id}">${cardHTML(p, 'big')}<div class="fivebadge"><b>${E.simOvr(p)}</b><span>OVR · ${pos}</span></div></div>`; }).join('')}</div>
       ${fiveRosterHTML()}`;
     document.getElementById('back').onclick = () => confirmBox('Quit this 5 vs 5 game?', twoPlayerMenu);
     app.querySelectorAll('.fivepick').forEach((el) => (el.onclick = () => {
