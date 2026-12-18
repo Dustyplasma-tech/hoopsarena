@@ -485,20 +485,52 @@
     document.body.appendChild(d); setTimeout(() => d.remove(), 1900);
   }
 
-  // ---------- Random themed court each game ----------
-  const THEMES = [
-    { id: 'hardwood', name: 'Classic Hardwood' }, { id: 'night', name: 'Night Arena' }, { id: 'street', name: 'Streetball' },
-    { id: 'beach', name: 'Beach Court' }, { id: 'retro', name: 'Retro 90s' }, { id: 'ice', name: 'Winter Classic' },
-    { id: 'galaxy', name: 'Galaxy Dome' }, { id: 'sunset', name: 'Sunset Rooftop' },
-  ];
-  function setTheme(on) {
-    document.body.className = document.body.className.replace(/\bbg-\S+/g, '').trim();
-    if (!on) return null;
-    const t = E.pick(THEMES);
-    document.body.classList.add('bg-' + t.id, 'themed');
-    return t;
+  // ---------- Home court: the arena of Player 1's coach ----------
+  // A top-down court in real proportions (50 x 94 ft, 1 unit = 1 inch / 1.2), in the team's colors with its logo at center court.
+  function courtSVG(coach) {
+    const [code, c1, c2] = team(coach.team);
+    const light = (h) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+    const paint = light(c1) ? c2 : c1, trim = light(c1) ? c1 : c2;
+    const end = (flip) => {
+      const y = (v) => (flip ? 940 - v : v), sg = flip ? -1 : 1;
+      const arc = `M30 ${y(0)} L30 ${y(140)} A237.5 237.5 0 0 ${flip ? 1 : 0} 470 ${y(140)} L470 ${y(0)}`;
+      return `<rect x="170" y="${flip ? 750 : 0}" width="160" height="190" fill="${paint}" opacity=".85"/>
+        <path d="${arc}" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/>
+        <circle cx="250" cy="${y(190)}" r="60" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/>
+        <path d="M210 ${y(52.5)} A40 40 0 0 ${flip ? 1 : 0} 290 ${y(52.5)}" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+        <line x1="220" x2="280" y1="${y(40)}" y2="${y(40)}" stroke="#fff" stroke-width="6"/>
+        <circle cx="250" cy="${y(52.5)}" r="9" fill="none" stroke="#f97316" stroke-width="4"/>
+        <text x="250" y="${y(120) + (flip ? 10 : 22)}" fill="#fff" opacity=".35" font-size="34" font-weight="900" text-anchor="middle" letter-spacing="4">${esc(coach.team.toUpperCase())}</text>`;
+    };
+    return `<svg viewBox="-50 -70 600 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs><pattern id="wood" width="36" height="240" patternUnits="userSpaceOnUse">
+        <rect width="36" height="240" fill="#c8894b"/><rect width="17" height="240" fill="#d39758"/><rect x="17" width="1.5" height="240" fill="#a86c35" opacity=".5"/>
+        <rect x="35" width="1" height="240" fill="#a86c35" opacity=".6"/><rect y="118" width="17" height="1.5" fill="#a86c35" opacity=".5"/><rect x="18" y="40" width="17" height="1.5" fill="#a86c35" opacity=".5"/></pattern></defs>
+      <rect x="-50" y="-70" width="600" height="1080" fill="${c1}"/>
+      <rect x="-50" y="-70" width="600" height="1080" fill="#000" opacity=".25"/>
+      <rect x="0" y="0" width="500" height="940" fill="url(#wood)"/>
+      <rect x="0" y="0" width="500" height="940" fill="none" stroke="${trim}" stroke-width="8"/>
+      ${end(false)}${end(true)}
+      <line x1="0" x2="500" y1="470" y2="470" stroke="#fff" stroke-width="4" opacity=".85"/>
+      <circle cx="250" cy="470" r="60" fill="${paint}" opacity=".85" stroke="#fff" stroke-width="4"/>
+      <image href="logos/${code}.png" x="185" y="405" width="130" height="130" opacity=".95"/>
+      <text x="250" y="-25" fill="#fff" font-size="28" font-weight="800" text-anchor="middle" letter-spacing="6" opacity=".8">${esc((coach.arena || '').toUpperCase())}</text>
+    </svg>`;
   }
-  function startTheme() { const t = setTheme(true); if (match) match.log.push(`Tonight's court: ${t.name}`); toast(`🏟️ ${t.name}`); }
+  function setTheme(coach) {
+    let bg = document.getElementById('courtbg');
+    document.body.classList.toggle('themed', !!coach);
+    if (!coach) { if (bg) bg.remove(); return null; }
+    if (!bg) { bg = document.createElement('div'); bg.id = 'courtbg'; document.body.insertBefore(bg, document.body.firstChild); }
+    bg.innerHTML = courtSVG(coach);
+    return coach;
+  }
+  function startTheme() {
+    const c = mode === 'pvp' ? pvp.coaches[0] : match.sides[0].coach;
+    setTheme(c);
+    match.log.push(`Tonight: ${c.arena}, home of the ${c.team}`);
+    toast(`🏟️ ${c.arena} · ${c.team}`);
+  }
 
   // A Legend checking in gets a big splash and slams onto the court.
   function legendEntrance(uid) {
@@ -605,6 +637,40 @@
     if (!match || match.done) return;
     match.done = true;
     const w = match.winner;
+    buzzerBeater(match, w, () => showResult(w));
+  }
+
+  // 4th quarter, 0.4 seconds left: the player who knocked out the coach hits the buzzer beater.
+  function buzzerBeater(m, w, done) {
+    const f = m.finisher || { n: 'Game winner' };
+    const winName = m.sides[w].name;
+    const team = winName === 'You' ? 'You' : winName;
+    const who = f.fatigue ? 'The other coach runs out of gas!' : f.coach ? `${f.n} draws up the winning play!` : `${f.n} for the win…`;
+    const photo = f.ph ? `<img src="photos/${f.ph}.png" alt="" onerror="this.remove()">` : '<span>🏀</span>';
+    const el = document.createElement('div');
+    el.className = 'buzzer';
+    el.innerHTML = `<div class="bz-board"><div><small>QTR</small><b>4</b></div><div class="bz-clock"><small>TIME</small><b id="bzc">0:03.0</b></div><div><small>${esc(team === 'You' ? 'YOU' : team.toUpperCase())}</small><b>🏀</b></div></div>
+      <div class="bz-court"><div class="bz-hoop"><i class="bz-board2"></i><i class="bz-rim"></i><i class="bz-net"></i></div>
+        <div class="bz-player">${photo}</div><div class="bz-ballx"><div class="bz-bally">🏀</div></div></div>
+      <div class="bz-who">${esc(who)}</div><div class="bz-big">BUZZER BEATER!</div><div class="bz-tap">Tap to skip</div>`;
+    document.body.appendChild(el);
+    let finished = false, t0 = performance.now();
+    const clock = el.querySelector('#bzc');
+    const tick = () => {
+      if (finished) return;
+      const left = Math.max(0, 3 - (performance.now() - t0) / 700);
+      clock.textContent = '0:0' + left.toFixed(1);
+      if (left > 0) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    S_fx('swish');
+    setTimeout(() => { if (!finished) { el.classList.add('scored'); S_fx('buzzer'); } }, 2100);
+    const finish = () => { if (finished) return; finished = true; el.remove(); done(); };
+    setTimeout(finish, 4300);
+    el.onclick = finish;
+  }
+
+  function showResult(w) {
     S_fx(mode === 'pvp' || w === 0 ? 'win' : 'hit');
     let title, icon, extra = '';
     if (mode === 'pvp') { title = `Player ${w + 1} wins!`; icon = '🏆'; }

@@ -74,6 +74,11 @@
     lock() { tone(ctx.currentTime, 900, 0.12, 'square', 0.15, sfxBus, 300); },
     turn() { noise(ctx.currentTime, 0.25, 0.2, 2500, sfxBus); },
     win() { const t = ctx.currentTime; [60, 64, 67, 72, 76, 79, 84].forEach((n, k) => tone(t + k * 0.1, freq(n), 0.4, 'triangle', 0.3, sfxBus)); },
+    swish() { const t = ctx.currentTime + 1.6; noise(t, 0.35, 0.3, 4000, sfxBus); },
+    buzzer() { const t = ctx.currentTime; tone(t, 110, 1.1, 'sawtooth', 0.35, sfxBus); tone(t, 116, 1.1, 'square', 0.15, sfxBus);
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1200;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+      s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t); s.stop(t + 2.6); },
     trade() { const t = ctx.currentTime; [67, 71, 74].forEach((n, k) => tone(t + k * 0.07, freq(n), 0.25, 'triangle', 0.3, sfxBus)); },
   };
 

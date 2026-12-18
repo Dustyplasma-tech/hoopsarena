@@ -3,12 +3,12 @@
   const PLAYERS = root.PLAYERS || (typeof require !== 'undefined' ? require('./players.js') : []);
 
   const COACHES = [
-    { id: 'splash', name: 'Steve Kerr', short: 'Kerr', ph: 'kerr', group: 'Guards', power: 'Three Ball', powerText: 'Deal 1 damage to an enemy player or the enemy coach.', bio: '9 rings as player and coach. Built the Warriors around shooters.', color: '#f59e0b' },
-    { id: 'hustle', name: 'Phil Jackson', short: 'Jackson', ph: 'phil', group: 'Wings', power: 'Sub In', powerText: 'Put a 1/1 Bench Player on the court.', bio: '11 titles as coach with Jordan, Pippen, Kobe and Shaq.', color: '#10b981' },
-    { id: 'paint', name: 'Gregg Popovich', short: 'Popovich', ph: 'pop', group: 'Bigs', power: 'Box Out', powerText: 'Give one of your players +2 Stamina.', bio: '5 titles with Duncan and the Spurs big men.', color: '#6366f1' },
-    { id: 'gm', name: 'Pat Riley', short: 'Riley', ph: 'riley', group: 'All', power: 'Big Trade', powerText: 'Pick 1 of 5 random Legends and add it to your hand. Only once per game.', bio: 'Showtime Lakers coach, then built 3 title teams as Heat boss.', color: '#e11d48', uses: 1, cost: 3 },
-    { id: 'cigar', name: 'Red Auerbach', short: 'Auerbach', ph: 'red', group: 'Bigs', power: 'Victory Cigar', powerText: 'Draw a card.', bio: '9 titles coaching Bill Russell\'s Celtics. Lit a cigar when the win was sure.', color: '#16a34a' },
-    { id: 'heat', name: 'Erik Spoelstra', short: 'Spoelstra', ph: 'spo', group: 'Wings', power: 'Heat Check', powerText: 'Give one of your players +2 Points.', bio: '2 titles coaching LeBron, Wade and Bosh. Still leads the Heat.', color: '#f97316' },
+    { id: 'splash', team: 'Warriors', arena: 'Chase Center', name: 'Steve Kerr', short: 'Kerr', ph: 'kerr', group: 'Guards', power: 'Three Ball', powerText: 'Deal 1 damage to an enemy player or the enemy coach.', bio: '9 rings as player and coach. Built the Warriors around shooters.', color: '#f59e0b' },
+    { id: 'hustle', team: 'Bulls', arena: 'United Center', name: 'Phil Jackson', short: 'Jackson', ph: 'phil', group: 'Wings', power: 'Sub In', powerText: 'Put a 1/1 Bench Player on the court.', bio: '11 titles as coach with Jordan, Pippen, Kobe and Shaq.', color: '#10b981' },
+    { id: 'paint', team: 'Spurs', arena: 'Frost Bank Center', name: 'Gregg Popovich', short: 'Popovich', ph: 'pop', group: 'Bigs', power: 'Box Out', powerText: 'Give one of your players +2 Stamina.', bio: '5 titles with Duncan and the Spurs big men.', color: '#6366f1' },
+    { id: 'gm', team: 'Heat', arena: 'Kaseya Center', name: 'Pat Riley', short: 'Riley', ph: 'riley', group: 'All', power: 'Big Trade', powerText: 'Pick 1 of 5 random Legends and add it to your hand. Only once per game.', bio: 'Showtime Lakers coach, then built 3 title teams as Heat boss.', color: '#e11d48', uses: 1, cost: 3 },
+    { id: 'cigar', team: 'Celtics', arena: 'TD Garden', name: 'Red Auerbach', short: 'Auerbach', ph: 'red', group: 'Bigs', power: 'Victory Cigar', powerText: 'Draw a card.', bio: '9 titles coaching Bill Russell\'s Celtics. Lit a cigar when the win was sure.', color: '#16a34a' },
+    { id: 'heat', team: 'Heat', arena: 'Kaseya Center', name: 'Erik Spoelstra', short: 'Spoelstra', ph: 'spo', group: 'Wings', power: 'Heat Check', powerText: 'Give one of your players +2 Points.', bio: '2 titles coaching LeBron, Wade and Bosh. Still leads the Heat.', color: '#f97316' },
   ];
   // Riley ('All') drafts from every group except the retired Legends.
   // Coach power cost: 2 energy, except Riley's Big Trade (3).
@@ -109,6 +109,7 @@
 
   function draw(m, side) {
     if (!side.deck.length) {
+      m.src = { n: 'Tired legs', fatigue: true };
       damageCoach(m, side, side.fatigue + 1, 'Tired legs');
       side.fatigue++;
       return;
@@ -149,7 +150,11 @@
   const attackOf = (side, u) => Math.max(0, u.p + leaderBonus(side, u));
 
   function checkWin(m) {
-    for (let i = 0; i < 2; i++) if (m.sides[i].hype <= 0 && m.winner === null) { m.winner = 1 - i; log(m, `${m.sides[1 - i].name} win${m.sides[1 - i].name === 'You' ? '' : 's'}!`); }
+    for (let i = 0; i < 2; i++) if (m.sides[i].hype <= 0 && m.winner === null) {
+      m.winner = 1 - i;
+      // Who hit the game winner (for the buzzer-beater scene).
+      const f = m.src || {};
+      m.finisher = { n: f.n || 'Tired legs', ph: f.ph || '', t: f.t || '', coach: !!f.coach, fatigue: !!f.fatigue }; log(m, `${m.sides[1 - i].name} win${m.sides[1 - i].name === 'You' ? '' : 's'}!`); }
   }
 
   function damageCoach(m, side, n, why) {
@@ -227,6 +232,7 @@
     s.energy -= card.c;
     if (card.spell) { s.energy += card.fx.energy; log(m, `Timeout: +1 energy.`); return true; }
     const self = summon(s, card);
+    m.src = card;
     log(m, `${card.n} checks in.`);
     ev(m, { type: 'play', side: sideIdx, uid: self.uid });
     const fx = card.fx;
@@ -328,6 +334,7 @@
     const valid = attackTargets(m, sideIdx);
     if (!valid.some((t) => (target.unit && t.unit === target.unit) || (target.coach !== undefined && t.coach === target.coach))) return false;
     a.attacks--;
+    m.src = a;
     const dmg = attackOf(s, a);
     if (target.coach !== undefined) {
       log(m, `${a.n} scores ${dmg}!`);
@@ -370,6 +377,7 @@
     if (!canPower(m, sideIdx)) return false;
     const s = m.sides[sideIdx], op = m.sides[1 - sideIdx];
     s.energy -= powerCost(s.coach); s.powerUsed = true;
+    m.src = { n: s.coach.name, ph: s.coach.ph, coach: true };
     if (s.coach.id === 'gm') {
       // target = {card: id} chosen by the player; the computer picks the best card it can play soon.
       const offer = tradeOffer(m, sideIdx);

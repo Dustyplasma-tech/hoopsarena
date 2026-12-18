@@ -1,15 +1,11 @@
 // Game version. Bump this on every update: the phone then downloads the new files for offline play.
 var HOOPS_VERSION = {
-  v: '1.6.0',
+  v: '1.6.1',
   date: 'Dec 18, 2026',
   notes: [
-    'Pat Riley: Big Trade now works once per game and offers 5 random Legends to choose from.',
-    'New coaches: Red Auerbach (Victory Cigar: draw a card) and Erik Spoelstra (Heat Check: +2 Points).',
-    'New Legends: Allen Iverson, Kevin Garnett, Charles Barkley, Steve Nash, Bill Russell, Scottie Pippen.',
-    'Freeze: Bill Russell and Scottie Pippen make the opponent skip their next turn.',
-    'New player abilities: unlock your locked players, +4 Stamina, +3 Points.',
-    'Attack and block animations.',
-    'A random themed court every game.',
+    'Winning animation: 4th quarter, clock running out, the player who knocked out the coach hits the buzzer beater.',
+    'The background is now the home court of Player 1\'s coach: Warriors, Bulls, Spurs, Heat or Celtics.',
+    'v1.6.0: Riley trades once (pick 1 of 5 Legends). New coaches Auerbach and Spoelstra. 6 new Legends, freeze, unlock, boosts, attack animations.',
     'v1.5.2: Riley Big Trade costs 3 energy. Period photos for MJ and Yao.',
     'v1.5: Dwyane Wade, coach Pat Riley, LOCKED badge, music and sound, ? ability notes.',
     'v1.4: Wilt Chamberlain, Hakeem Big Dream, iPad support.',
