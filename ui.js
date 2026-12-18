@@ -85,7 +85,8 @@
       <li>Orange = Points (damage). Red = Stamina (health). At 0 Stamina a player fouls out.</li>
       <li>⚡ Fast Break: attacks right away. 🛡️ Defender: must be attacked first. ✋ Block: ignores the first hit. 🔁 Rebound: draw a card when it fouls out. ⭐ Leader: your other players +1 Points. ✌️ Double-Double: attacks twice. 🐍 Mamba: also hits the players next to the target. 🔒 Lock Down: the locked player can't attack on its next turn.</li>
       <li><b>Clutch</b> happens when you play the card.</li>
-      <li>Your coach power costs 2 energy, once per turn. Pat Riley's Big Trade costs 3 energy and picks any card in the game, but only 2 times per game.</li>
+      <li>Your coach power costs 2 energy, once per turn. Pat Riley's Big Trade costs 3 energy and picks 1 of 5 random Legends, only once per game.</li>
+      <li>❄️ <b>Freeze</b> (Bill Russell, Scottie Pippen): the opponent skips their whole next turn.</li>
       <li>🔒 A locked player shows a big lock and can't attack until the lock wears off at the end of its turn.</li>
       <li>🔊 Tap the speaker button to turn music and sounds on or off.</li>
       <li><b>1 Player:</b> draft 20 cards and try to win 12 games before you lose 3, or play a quick game.</li>
@@ -101,6 +102,7 @@
   }
 
   function home() {
+    setTheme(false);
     match = null; mode = 'run'; pvp = null; passing = false;
     app.innerHTML = `<button class="secondary homesnd" id="snd">${soundIcon()}</button><div class="center homepage">
       <img src="logos/NBA.png" alt="" style="height:90px" onerror="this.outerHTML='<div class=ball>🏀</div>'"><h1>HOOPS ARENA</h1>
@@ -117,6 +119,7 @@
 
   // 1 Player sub-page: run (draft) and quick game.
   function onePlayerMenu() {
+    setTheme(false);
     match = null; mode = 'run'; pvp = null; passing = false;
     const cont = run && run.phase !== 'done';
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>1 Player</h2><span></span></div>
@@ -137,6 +140,7 @@
 
   // 2 Players sub-page: preset teams or each player drafts.
   function twoPlayerMenu() {
+    setTheme(false);
     match = null; mode = 'run'; pvp = null; passing = false;
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>2 Players</h2><span></span></div>
       <div class="center">
@@ -227,6 +231,7 @@
 
   // ---------- Run hub ----------
   function hub() {
+    setTheme(false);
     mode = 'run';
     const coach = coachById(run.coach);
     const pips = [...Array(12)].map((_, i) => `<span class="pip ${i < run.wins ? 'win' : ''}"></span>`).join('');
@@ -289,6 +294,7 @@
       pvp.shown = [false, false];
       match = E.newMatch(c1, E.deckWithLegends(c1, pvp.legends[0]), c2, E.deckWithLegends(c2, pvp.legends[1]), ['Player 1', 'Player 2']);
     }
+    startTheme();
     ui = { mode: null };
     passScreen();
   }
@@ -315,6 +321,7 @@
   function startMatch(coach, deck, skill) {
     const ai = E.aiDraft(skill);
     match = E.newMatch(coach, deck, ai.coach, ai.deck);
+    startTheme();
     ui = { mode: null }; busy = false;
     renderMatch();
     if (match.turn === 1) aiTurn();
@@ -354,7 +361,7 @@
     const who = mode === 'pvp' ? `<b style="color:${PCOL[i]}">${s.name}</b> · ` : i === 1 ? 'CPU · ' : '';
     return `<div class="coachbar" data-coach="${i}" style="--c:${s.coach.color}">
       <div class="face ${tgt}" data-coach="${i}">${coachFace(s.coach)}</div>
-      <div class="hype">❤ ${s.hype}</div>
+      <div class="hype">❤ ${s.hype}</div>${s.frozen ? '<div class="frozenbadge">❄️ FROZEN</div>' : ''}
       <div class="info">${who}${s.coach.name}<br>Deck ${s.deck.length} ${hand}</div>
       <div><div class="muted" style="font-size:11px">${s.energy}/${s.maxEnergy}</div><div class="energy">${energy}</div></div></div>`;
   }
@@ -392,19 +399,23 @@
     for (const e of evs) {
       if (e.type === 'play') { legendEntrance(e.uid); continue; }
       if (e.type === 'trade') { S_fx('trade'); continue; }
+      if (e.type === 'freeze') { S_fx('lock'); bigBanner('❄️ FROZEN!', `${match.sides[e.side].name} will skip the next turn`, 'ice'); continue; }
+      if (e.type === 'frozen') { bigBanner('❄️ TURN SKIPPED', `${match.sides[e.side].name} ${match.sides[e.side].name === 'You' ? 'are' : 'is'} frozen`, 'ice'); continue; }
+      if (e.type === 'attack') { animateAttack(e); continue; }
       if (e.type === 'heal') {
         S_fx('heal');
         const bar = e.target === 'unit' ? app.querySelector(`[data-unit="${e.uid}"]`) : app.querySelector(`.coachbar[data-coach="${e.side}"]`);
-        if (bar) { const f = document.createElement('div'); f.className = 'float heal'; f.textContent = '+' + e.n; bar.appendChild(f); }
+        if (bar) { const f = document.createElement('div'); f.className = 'float heal'; f.textContent = '+' + e.n + (e.pts ? ' PTS' : ''); bar.appendChild(f); }
         continue;
       }
       if (e.type !== 'hit' && e.type !== 'block') continue;
       const el = e.target === 'coach' ? app.querySelector(`.coachbar[data-coach="${e.side}"]`) : app.querySelector(`[data-unit="${e.uid}"]`);
       S_fx(e.n === 'LOCK' ? 'lock' : 'hit');
       if (!el) continue;
+      if (e.type === 'block') blockBurst(el);
       el.classList.add('shake');
       const f = document.createElement('div');
-      f.className = 'float' + (e.n === 'MINE' ? ' mine' : ''); f.textContent = e.type === 'block' ? 'BLOCK' : e.n === 'OUT' ? 'OUT!' : e.n === 'LOCK' ? '🔒' : e.n === 'MINE' ? 'MINE!' : '-' + e.n;
+      f.className = 'float' + (e.n === 'MINE' ? ' mine' : ''); f.textContent = e.type === 'block' ? 'BLOCK' : e.n === 'OUT' ? 'OUT!' : e.n === 'LOCK' ? '🔒' : e.n === 'MINE' ? 'MINE!' : e.n === 'FREE' ? '🔓' : '-' + e.n;
       el.appendChild(f);
     }
   }
@@ -420,41 +431,74 @@
       ${row('✌️', 'Double-Double', 'attacks twice each turn.')}
       ${row('🐍', 'Mamba', 'also hits the players next to the target.')}
       ${row('🔒', 'Lock Down', "the locked player can't attack on its next turn.")}
+      ${row('🔓', 'Unlock', 'some players free your locked players so they can attack right away.')}
+      ${row('💪', 'Boosts', 'some players give a teammate +4 Stamina or +3 Points.')}
+      ${row('❄️', 'Freeze', 'Bill Russell and Scottie Pippen make the opponent skip their whole next turn.')}
       ${row('🎯', 'Clutch', 'happens once, when you play the card (damage, draw, heal, buffs and more).')}
-      ${row('👑', 'Legends', 'MJ clears both courts · Rodman steals a player · Wade takes a player’s Stamina · Hakeem Big Dream 5 + 5 · Duncan +10 Hype past full.')}
-      ${row('🧑‍💼', 'Coach power', "2 energy, once per turn. Riley's Big Trade: 3 energy, any card, 2 per game.")}
+      ${row('👑', 'Legends', 'MJ clears both courts · Rodman steals a player · Wade takes a player’s Stamina · Hakeem Big Dream 5 + 5 · Duncan +10 Hype past full · Garnett locks all enemies · Nash: team +2 Points and attack now · Iverson attacks twice.')}
+      ${row('🧑‍💼', 'Coach power', "2 energy, once per turn. Auerbach draws a card, Spoelstra gives +2 Points. Riley's Big Trade: 3 energy, pick 1 of 5 Legends, once per game.")}
       <div class="an-foot">Orange = Points (damage) · Red = Stamina (health)</div></div>`;
   }
   document.addEventListener('click', () => { const h = document.getElementById('helpwrap'); if (h) h.classList.remove('open'); });
 
-  // Riley's Big Trade: browse every card in the game and pick one for your hand.
+  // Riley's Big Trade: pick 1 of 5 random Legends (once per game).
   function tradePicker(me) {
-    const m = match, S = m.sides[me];
-    const all = E.PLAYERS.slice().sort((a, b) => (b.r === 'Legendary') - (a.r === 'Legendary') || b.c - a.c || a.n.localeCompare(b.n));
-    let filter = 'Legend', text = '';
-    const o = overlay(`<h2>Big Trade</h2><div class="muted">Pick any card for your hand. ${S.powerLeft} trade${S.powerLeft === 1 ? '' : 's'} left this game.</div>
-      <input id="tq" class="search" placeholder="Search a player or team" autocomplete="off">
-      <div class="chips">${['Legend', 'All', '1-3', '4-6', '7+'].map((f) => `<button class="chip" data-f="${f}">${f === 'Legend' ? '👑 Legends' : f === 'All' ? 'All' : 'Cost ' + f}</button>`).join('')}</div>
-      <div class="pickgrid" id="pg"></div><button class="secondary" id="tx">Cancel</button>`);
+    const m = match;
+    const offer = E.tradeOffer(m, me).map((id) => E.byId(id));
+    const o = overlay(`<h2>Big Trade</h2><div class="muted">Pick 1 of these 5 Legends for your hand. You can only trade once per game.</div>
+      <div class="pickgrid five">${offer.map((p) => cardHTML(p, 'pick', `data-pid="${p.id}"`)).join('')}</div>
+      <button class="secondary" id="tx">Not now</button>`);
     o.classList.add('tradeov');
-    const grid = o.querySelector('#pg');
-    const show = () => {
-      o.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === filter));
-      const t = text.trim().toLowerCase();
-      const list = all.filter((p) => (filter === 'All' || (filter === 'Legend' ? p.r === 'Legendary' : filter === '1-3' ? p.c <= 3 : filter === '4-6' ? p.c >= 4 && p.c <= 6 : p.c >= 7))
-        && (!t || p.n.toLowerCase().includes(t) || p.t.toLowerCase().includes(t)));
-      grid.innerHTML = list.map((p) => cardHTML(p, 'pick', `data-pid="${p.id}"`)).join('') || '<div class="muted">No players found.</div>';
-      grid.querySelectorAll('[data-pid]').forEach((el) => (el.onclick = () => {
-        o.remove();
-        if (E.usePower(m, me, { card: +el.dataset.pid })) { S_fx('trade'); toast(`${E.byId(+el.dataset.pid).n} joins your hand!`); }
-        ui = { mode: null }; renderMatch();
-      }));
-    };
-    o.querySelectorAll('.chip').forEach((c) => (c.onclick = () => { filter = c.dataset.f; show(); }));
-    o.querySelector('#tq').oninput = (e) => { text = e.target.value; if (text) filter = 'All'; show(); };
+    o.querySelectorAll('[data-pid]').forEach((el) => (el.onclick = () => {
+      o.remove();
+      if (E.usePower(m, me, { card: +el.dataset.pid })) { S_fx('trade'); toast(`${E.byId(+el.dataset.pid).n} joins your hand!`); }
+      ui = { mode: null }; renderMatch();
+    }));
     o.querySelector('#tx').onclick = () => o.remove();
-    show();
   }
+
+  // ---------- Attack, block and banner animations ----------
+  const scaleNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
+  function animateAttack(e) {
+    const a = app.querySelector(`[data-unit="${e.uid}"]`);
+    const t = e.target && (e.target.coach !== undefined ? app.querySelector(`.coachbar[data-coach="${e.target.coach}"] .face`) : app.querySelector(`[data-unit="${e.target.unit}"]`));
+    if (t) {
+      const boom = document.createElement('div'); boom.className = 'impact'; boom.textContent = '💥';
+      t.appendChild(boom); setTimeout(() => boom.remove(), 700);
+    }
+    if (!a || !t || !a.animate) return;
+    const ra = a.getBoundingClientRect(), rt = t.getBoundingClientRect(), sc = scaleNow();
+    const dx = ((rt.left + rt.width / 2) - (ra.left + ra.width / 2)) / sc * 0.75, dy = ((rt.top + rt.height / 2) - (ra.top + ra.height / 2)) / sc * 0.75;
+    a.style.zIndex = 8;
+    a.animate([{ transform: 'none' }, { transform: `translate(${dx * 0.15}px, ${dy * 0.15}px) scale(1.12) rotate(-4deg)`, offset: 0.25 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.05)`, offset: 0.55 }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' })
+      .onfinish = () => { a.style.zIndex = ''; };
+  }
+  function blockBurst(el) {
+    const b = document.createElement('div'); b.className = 'blockfx'; b.innerHTML = '<i></i><span>✋</span>';
+    el.appendChild(b); setTimeout(() => b.remove(), 900);
+  }
+  function bigBanner(title, sub, cls) {
+    document.querySelectorAll('.banner').forEach((x) => x.remove());
+    const d = document.createElement('div'); d.className = 'banner ' + (cls || '');
+    d.innerHTML = `<b>${esc(title)}</b><span>${esc(sub)}</span>`;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1900);
+  }
+
+  // ---------- Random themed court each game ----------
+  const THEMES = [
+    { id: 'hardwood', name: 'Classic Hardwood' }, { id: 'night', name: 'Night Arena' }, { id: 'street', name: 'Streetball' },
+    { id: 'beach', name: 'Beach Court' }, { id: 'retro', name: 'Retro 90s' }, { id: 'ice', name: 'Winter Classic' },
+    { id: 'galaxy', name: 'Galaxy Dome' }, { id: 'sunset', name: 'Sunset Rooftop' },
+  ];
+  function setTheme(on) {
+    document.body.className = document.body.className.replace(/\bbg-\S+/g, '').trim();
+    if (!on) return null;
+    const t = E.pick(THEMES);
+    document.body.classList.add('bg-' + t.id, 'themed');
+    return t;
+  }
+  function startTheme() { const t = setTheme(true); if (match) match.log.push(`Tonight's court: ${t.name}`); toast(`🏟️ ${t.name}`); }
 
   // A Legend checking in gets a big splash and slams onto the court.
   function legendEntrance(uid) {
@@ -544,7 +588,7 @@
     busy = true; renderMatch();
     await sleep(700);
     let guard = 0;
-    while (match === m && m.turn === 1 && m.winner === null && guard++ < 60) {
+    while (match === m && m.turn === 1 && m.winner === null && guard++ < 120) {
       const act = E.aiNextAction(m, 1);
       if (!E.runAction(m, 1, act)) E.endTurn(m);
       if (m.turn === 0) busy = false;

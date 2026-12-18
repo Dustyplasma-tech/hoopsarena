@@ -280,3 +280,55 @@ button.small { padding: 8px 14px; font-size: 14px; }
 .helpwrap { position: static; }
 .controls { position: relative; z-index: 16; }
 .abilitynotes { left: 0; right: 0; width: auto; max-width: none; background: #1e293b; }
+
+/* ---- v1.6: themed courts (a random one each game) ---- */
+body.themed { background-attachment: fixed; background-size: cover; }
+body.themed::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at center, transparent 30%, #0008 100%); }
+body.themed #app { z-index: 1; }
+body.themed .coachbar { background: #0b1020d9; backdrop-filter: blur(4px); }
+body.themed .log { background: #0b102099; border-radius: 8px; }
+.bg-hardwood { background:
+  radial-gradient(circle at 50% 50%, transparent 58px, #ffffff55 59px, #ffffff55 62px, transparent 63px),
+  linear-gradient(180deg, transparent calc(50% - 2px), #ffffff55 calc(50% - 2px), #ffffff55 calc(50% + 2px), transparent calc(50% + 2px)),
+  repeating-linear-gradient(90deg, #7a4a1e 0 34px, #8b5a2b 34px 36px, #93612f 36px 70px, #6f421a 70px 72px),
+  #7a4a1e !important; }
+.bg-night { background:
+  radial-gradient(ellipse at 20% -10%, #fde04755, transparent 45%), radial-gradient(ellipse at 80% -10%, #60a5fa55, transparent 45%),
+  radial-gradient(circle at 50% 50%, transparent 58px, #93c5fd44 59px, #93c5fd44 62px, transparent 63px),
+  linear-gradient(180deg, #0b1020, #111a3a 50%, #0b1020) !important; }
+.bg-street { background:
+  repeating-linear-gradient(45deg, transparent 0 18px, #9ca3af22 18px 20px), repeating-linear-gradient(-45deg, transparent 0 18px, #9ca3af22 18px 20px),
+  radial-gradient(circle at 30% 70%, #f43f5e22, transparent 30%), radial-gradient(circle at 70% 30%, #22d3ee22, transparent 30%),
+  linear-gradient(180deg, #374151, #1f2937) !important; }
+.bg-beach { background:
+  linear-gradient(180deg, #38bdf8 0%, #7dd3fc 22%, #fde68a 23%, #fcd34d 60%, #f59e0b 100%) !important; }
+.bg-retro { background:
+  repeating-linear-gradient(135deg, #14b8a633 0 30px, transparent 30px 60px, #a855f733 60px 90px, transparent 90px 120px),
+  linear-gradient(160deg, #1e1b4b, #312e81 50%, #0f766e) !important; }
+.bg-ice { background:
+  radial-gradient(circle at 20% 20%, #ffffff33 2px, transparent 3px) 0 0 / 40px 40px, radial-gradient(circle at 70% 60%, #ffffff44 1.5px, transparent 2.5px) 0 0 / 55px 55px,
+  linear-gradient(180deg, #0c4a6e, #0e7490 50%, #164e63) !important; }
+.bg-galaxy { background:
+  radial-gradient(circle at 15% 25%, #fff 1px, transparent 1.5px) 0 0 / 70px 70px, radial-gradient(circle at 60% 80%, #fff9 1px, transparent 1.5px) 0 0 / 45px 45px,
+  radial-gradient(ellipse at 70% 30%, #a855f766, transparent 50%), radial-gradient(ellipse at 20% 80%, #ec489955, transparent 50%),
+  #0b0618 !important; }
+.bg-sunset { background:
+  linear-gradient(180deg, #7c2d12 0%, #ea580c 30%, #f59e0b 45%, #1f2937 46%, #111827 100%) !important; }
+
+/* ---- Attack and block animations ---- */
+.impact { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) scale(.2); font-size: 40px; z-index: 9; pointer-events: none; animation: impact .65s ease-out forwards; }
+@keyframes impact { 30% { transform: translate(-50%, -50%) scale(1.4); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
+.coachbar .face { position: relative; overflow: visible; }
+.blockfx { position: absolute; inset: 0; z-index: 9; pointer-events: none; display: grid; place-items: center; }
+.blockfx i { position: absolute; width: 100%; aspect-ratio: 1; border-radius: 50%; border: 4px solid #60a5fa; box-shadow: 0 0 18px #60a5fa, inset 0 0 18px #60a5fa; animation: shield .8s ease-out forwards; }
+.blockfx span { font-size: 34px; animation: shieldhand .8s ease-out forwards; filter: drop-shadow(0 0 8px #60a5fa); }
+@keyframes shield { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes shieldhand { 0% { transform: scale(.3) rotate(-20deg); } 30% { transform: scale(1.3) rotate(0); } 80% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.banner { position: fixed; left: 50%; top: 40%; z-index: 25; transform: translate(-50%, -50%) scale(var(--s, 1)); pointer-events: none; text-align: center;
+  background: #0b1020ee; border: 3px solid #fbbf24; border-radius: 18px; padding: 14px 22px; animation: bannerin 1.9s ease forwards; min-width: 240px; }
+.banner b { display: block; font-size: 28px; letter-spacing: 2px; color: #fde047; }
+.banner span { font-size: 14px; color: #e2e8f0; }
+.banner.ice { border-color: #7dd3fc; box-shadow: 0 0 30px #38bdf8; } .banner.ice b { color: #bae6fd; }
+@keyframes bannerin { 0% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--s, 1) * .5)); } 15%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(var(--s, 1)); } 100% { opacity: 0; } }
+.frozenbadge { font-size: 11px; font-weight: 900; color: #0c4a6e; background: #bae6fd; border-radius: 8px; padding: 2px 6px; }
+.pickgrid.five { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); max-height: none; }
