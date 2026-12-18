@@ -1,4 +1,4 @@
-// 170 players (150 current + 20 Legends). Rarity follows NBA 2K27 overall ratings.
+// 172 players (150 current + 22 Legends). Rarity follows NBA 2K27 overall ratings.
 var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic","c":5,"p":5,"s":4,"kw":[],"fx":{"dmg":3},"txt":"Clutch: deal 3 damage","ph":"curry","ovr":93},
 {"id":2,"n":"Shai Gilgeous-Alexander","t":"Thunder","g":"Guards","r":"Legendary","c":7,"p":6,"s":8,"kw":["dd"],"fx":null,"txt":"Double-Double","ph":"sga","ovr":97},
 {"id":3,"n":"Luka Doncic","t":"Lakers","g":"Guards","r":"Legendary","c":7,"p":9,"s":6,"kw":[],"fx":{"draw":1},"txt":"Clutch: draw a card","ph":"luka","ovr":96},
@@ -168,5 +168,7 @@ var PLAYERS = [{"id":1,"n":"Stephen Curry","t":"Warriors","g":"Guards","r":"Epic
 {"id":167,"n":"Charles Barkley","t":"Suns","g":"Legends","r":"Legendary","c":8,"p":8,"s":8,"kw":["rebound"],"fx":{"wall":3},"txt":"Rebound. Clutch: your other players +3 Stamina","ph":"barkley","ovr":null},
 {"id":168,"n":"Steve Nash","t":"Suns","g":"Legends","r":"Legendary","c":8,"p":5,"s":7,"kw":[],"fx":{"rally":2},"txt":"Seven Seconds: your other players +2 Points and attack now","ph":"nash","ovr":null},
 {"id":169,"n":"Bill Russell","t":"Celtics","g":"Legends","r":"Legendary","c":8,"p":6,"s":9,"kw":["defender","block"],"fx":{"freeze":1},"txt":"Defender. Block. Freeze: opponent skips next turn","ph":"russell","ovr":null},
-{"id":170,"n":"Scottie Pippen","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":7,"s":7,"kw":[],"fx":{"freeze":1},"txt":"Freeze: opponent skips their next turn","ph":"pippen","ovr":null}];
+{"id":170,"n":"Scottie Pippen","t":"Bulls","g":"Legends","r":"Legendary","c":8,"p":7,"s":7,"kw":[],"fx":{"freeze":1},"txt":"Freeze: opponent skips their next turn","ph":"pippen","ovr":null},
+{"id":171,"n":"Ron Harper","t":"Bulls","g":"Legends","r":"Legendary","c":6,"p":5,"s":7,"kw":["defender"],"fx":{"lock":1},"txt":"Defender. Lock Down: an enemy player can't attack next turn","ph":"harper","ovr":null},
+{"id":172,"n":"Chauncey Billups","t":"Pistons","g":"Legends","r":"Legendary","c":7,"p":6,"s":6,"kw":[],"fx":{"face":4,"draw":1},"txt":"Mr. Big Shot: 4 damage to enemy coach, draw a card","ph":"billups","ovr":null}];
 if (typeof module!=='undefined') module.exports=PLAYERS;

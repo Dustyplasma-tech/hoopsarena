@@ -87,7 +87,8 @@
       <li>❄️ <b>Freeze</b> (Bill Russell, Scottie Pippen): the opponent skips their whole next turn.</li>
       <li>🔒 A locked player shows a big lock and can't attack until the lock wears off at the end of its turn.</li>
       <li><b>1 Player:</b> draft 20 cards and try to win 12 games before you lose 3, or play a quick game.</li>
-      <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. With <b>Preset teams</b>, each team gets 2 random Legends, shown at your first turn. With <b>Each player drafts</b>, both players draft their own 20 cards first.</li></ul>`;
+      <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. With <b>Preset teams</b>, each team gets 2 random Legends, shown at your first turn. With <b>Each player drafts</b>, both players draft their own 20 cards first.</li>
+      <li><b>5 vs 5 Showdown:</b> take turns picking 1 of 3 players at PG, SG, SF, PF and C. Then the computer plays the game and shows the final score.</li></ul>`;
   const verLine = () => `<button class="verbadge" id="ver"><b>v${VER.v}</b><span>${VER.date} · What's new ›</span></button>`;
   function bindVer() {
     const b = document.getElementById('ver');
@@ -147,10 +148,99 @@
       <div class="center">
       <div class="muted">Two players, one phone. Pass it after each turn.</div>
       <button id="preset" class="bigmode pvpbtn twoline">Preset teams<span>Ready-made decks,<br>plus 2 random Legends each.</span></button>
-      <button id="drafted" class="bigmode pvpbtn twoline">Each player drafts<span>Both players first draft<br>their own 20 cards.</span></button></div>`;
+      <button id="drafted" class="bigmode pvpbtn twoline">Each player drafts<span>Both players first draft<br>their own 20 cards.</span></button>
+      <button id="five" class="bigmode pvpbtn twoline">5 vs 5 Showdown<span>Pick 1 of 3 at PG, SG, SF, PF, C.<br>The computer plays it out.</span></button></div>`;
     document.getElementById('back').onclick = home;
+    document.getElementById('five').onclick = startFive;
     document.getElementById('preset').onclick = () => startPvp('preset');
     document.getElementById('drafted').onclick = () => startPvp('draft');
+  }
+
+  // ---------- 2 players: 5 vs 5 Showdown ----------
+  // Players take turns picking 1 of 3 at each position, PG first. Then the computer plays the game.
+  const POS_NAME = { PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' };
+  let five = null;
+  function startFive() {
+    setTheme(false);
+    match = null; mode = 'run'; pvp = null;
+    five = { teams: [[], []], step: 0, offer: null };
+    fivePick();
+  }
+  function fiveRosterHTML() {
+    return `<div class="fiveroster">${[0, 1].map((s) => `<div class="fivecol" style="--pc:${PCOL[s]}"><b>Player ${s + 1}</b>${E.POS_LIST.map((pos, i) => {
+      const id = five.teams[s][i], p = id && E.byId(id);
+      return `<div class="fiverow ${p ? '' : 'empty'}"><span class="pos">${pos}</span><span class="nm">${p ? esc(p.n) : '—'}</span><span class="ov">${p ? E.simOvr(p) : ''}</span></div>`;
+    }).join('')}</div>`).join('')}</div>`;
+  }
+  function fivePick() {
+    const s = five.step % 2, pos = E.POS_LIST[Math.floor(five.step / 2)];
+    if (!five.offer) five.offer = E.fiveOffer(pos, five.teams.flat());
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2><span style="color:${PCOL[s]}">P${s + 1}</span> · Pick your ${pos}</h2><span class="muted">${five.step + 1}/10</span></div>
+      <div class="muted" style="text-align:center">${POS_NAME[pos]}: tap one of the three.</div>
+      <div class="offer">${five.offer.map((id) => { const p = E.byId(id); return `<div class="fivepick" data-id="${id}">${cardHTML(p, 'big')}<div class="fiveovr">${pos} · <b>${E.simOvr(p)}</b> OVR</div></div>`; }).join('')}</div>
+      ${fiveRosterHTML()}`;
+    document.getElementById('back').onclick = () => confirmBox('Quit this 5 vs 5 game?', twoPlayerMenu);
+    app.querySelectorAll('.fivepick').forEach((el) => (el.onclick = () => {
+      five.teams[s].push(+el.dataset.id);
+      five.step++; five.offer = null;
+      if (five.step >= 10) fiveGame(); else fivePick();
+    }));
+  }
+  async function fiveGame() {
+    const r = E.sim5(five.teams);
+    const token = (five.token = {});
+    let fast = false;
+    const qLabel = (q) => (q <= 4 ? 'Q' + q : q === 5 ? 'OT' : 'OT' + (q - 4));
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>5 vs 5 Showdown</h2><span></span></div>
+      <div class="fiveboard">${[0, 1].map((s) => `<div class="fiveteam" style="--pc:${PCOL[s]}"><div class="tn">Player ${s + 1}</div><div class="sc" id="sc${s}">0</div></div>`).join('<div class="fivevs">VS</div>')}</div>
+      <div class="fiveclock" id="clock">Tip-off!</div>
+      <table class="fiveq" id="qt"></table>
+      <div class="fivefeed" id="feed"></div>
+      <div class="center" style="flex:none" id="end"><button id="skip" class="secondary">Skip to final</button></div>`;
+    document.getElementById('back').onclick = () => { five.token = null; twoPlayerMenu(); };
+    document.getElementById('skip').onclick = () => (fast = true);
+    const sc = [0, 0], shown = [];
+    const live = () => token === five.token && document.getElementById('feed');
+    const drawQ = () => {
+      document.getElementById('qt').innerHTML = `<tr><th></th>${shown.map((_, k) => `<th>${qLabel(k + 1)}</th>`).join('')}</tr>` +
+        [0, 1].map((s) => `<tr style="color:${PCOL[s]}"><td>P${s + 1}</td>${shown.map((q) => `<td>${q[s]}</td>`).join('')}</tr>`).join('');
+    };
+    for (let k = 0; k < r.quarters.length; k++) {
+      if (!live()) return;
+      const q = k + 1, qs = r.quarters[k];
+      document.getElementById('clock').textContent = q <= 4 ? `${['1st', '2nd', '3rd', '4th'][k]} quarter` : 'Overtime!';
+      const plays = r.plays.filter((p) => p.q === q && !p.last).slice(0, 4);
+      const steps = 12, start = sc.slice();
+      for (let t = 1; t <= steps; t++) {
+        if (!live()) return;
+        if (!fast) await sleep(130);
+        for (const s of [0, 1]) { sc[s] = start[s] + Math.round(qs[s] * t / steps); document.getElementById('sc' + s).textContent = sc[s]; }
+        const pi = Math.floor((t - 1) / (steps / Math.max(1, plays.length)));
+        if (plays[pi] && !plays[pi].done) {
+          plays[pi].done = true;
+          const f = document.getElementById('feed');
+          f.insertAdjacentHTML('afterbegin', `<div style="color:${PCOL[plays[pi].s]}">${qLabel(q)} · ${esc(plays[pi].t)}</div>`);
+        }
+      }
+      shown.push(qs); drawQ();
+      if (!fast) await sleep(450);
+    }
+    if (!live()) return;
+    const last = r.plays.find((p) => p.last);
+    document.getElementById('feed').insertAdjacentHTML('afterbegin', `<div class="buzz" style="color:${PCOL[last.s]}">🚨 ${esc(last.t)}</div>`);
+    document.getElementById('clock').textContent = 'Final';
+    const w = r.win, mvp = E.byId(five.teams[r.mvp.s][r.mvp.i]);
+    document.querySelectorAll('.fiveteam')[w].classList.add('won');
+    const boxHTML = [0, 1].map((s) => `<div class="fivecol" style="--pc:${PCOL[s]}"><b>Player ${s + 1}</b>${five.teams[s].map((id, i) =>
+      `<div class="fiverow"><span class="pos">${E.POS_LIST[i]}</span><span class="nm">${esc(E.byId(id).n)}</span><span class="ov">${r.box[s][i]} pts</span></div>`).join('')}</div>`).join('');
+    document.getElementById('end').innerHTML = `<div class="fivewin" style="color:${PCOL[w]}">🏆 Player ${w + 1} wins ${r.score[w]}-${r.score[1 - w]}!</div>
+      <div class="muted">MVP: <b>${esc(mvp.n)}</b> with ${r.box[r.mvp.s][r.mvp.i]} points</div>
+      <div class="fiveroster">${boxHTML}</div>
+      <div class="row"><button id="again">Run it back</button><button id="redraft" class="secondary">New draft</button></div>
+      <button id="home2" class="secondary small">Home</button>`;
+    document.getElementById('again').onclick = fiveGame;
+    document.getElementById('redraft').onclick = startFive;
+    document.getElementById('home2').onclick = home;
   }
 
   // ---------- Coach pick ----------

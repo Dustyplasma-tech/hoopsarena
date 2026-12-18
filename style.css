@@ -385,3 +385,29 @@ body.themed::after { background: radial-gradient(ellipse at center, #0b102055 20
 .coach p.oneline b { font-size: 14px; }
 .coach > div { min-width: 0; }
 #courtbg { border-bottom: 2px solid #fbbf2466; overflow: hidden; }
+
+/* 5 vs 5 Showdown */
+.fivepick { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.fiveovr { font-size: 12px; color: #cbd5e1; } .fiveovr b { color: #fde047; font-size: 14px; }
+.fiveroster { display: flex; gap: 8px; width: 100%; max-width: 520px; margin: 6px auto; }
+.fivecol { flex: 1; min-width: 0; background: rgba(15,23,42,.75); border: 2px solid var(--pc); border-radius: 12px; padding: 6px 8px; text-align: left; }
+.fivecol > b { color: var(--pc); display: block; margin-bottom: 2px; }
+.fiverow { display: flex; gap: 6px; font-size: 13px; padding: 2px 0; align-items: baseline; }
+.fiverow.empty { opacity: .45; }
+.fiverow .pos { width: 22px; font-weight: 800; color: #94a3b8; flex: none; }
+.fiverow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fiverow .ov { font-weight: 800; color: #fde047; flex: none; }
+.fiveboard { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
+.fiveteam { flex: 1; max-width: 200px; text-align: center; background: rgba(15,23,42,.8); border: 3px solid var(--pc); border-radius: 16px; padding: 8px; transition: transform .3s; }
+.fiveteam .tn { color: var(--pc); font-weight: 800; }
+.fiveteam .sc { font-size: 52px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.fiveteam.won { transform: scale(1.08); box-shadow: 0 0 24px var(--pc); }
+.fivevs { font-weight: 900; color: #94a3b8; }
+.fiveclock { text-align: center; font-weight: 800; color: #fde047; margin: 6px 0; letter-spacing: 1px; }
+.fiveq { margin: 0 auto; border-collapse: collapse; font-weight: 700; font-size: 14px; }
+.fiveq th, .fiveq td { padding: 2px 8px; text-align: center; } .fiveq th { color: #94a3b8; font-size: 12px; }
+.fivefeed { max-width: 520px; margin: 8px auto; min-height: 90px; max-height: 120px; overflow: hidden; font-size: 13px; display: flex; flex-direction: column; gap: 3px; text-align: center; }
+.fivefeed div { animation: feedin .35s ease-out; } .fivefeed .buzz { font-weight: 900; font-size: 15px; }
+@keyframes feedin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.fivewin { font-size: 24px; font-weight: 900; animation: winpop .6s ease-out; }
+@keyframes winpop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }

@@ -1,11 +1,13 @@
 // Game version. On every update change this AND the VERSION line at the top of sw.js to the same number.
 var HOOPS_VERSION = {
-  v: '1.6.6',
+  v: '1.6.8',
   date: 'Dec 18, 2026',
   notes: [
-    'Fixed missing photos: Harden, Paul George, DeRozan, Irving and 18 more players.',
-    'Kyrie Irving: Clutch now deals 3 damage. Cade Cunningham: 5 Points.',
-    'Anthony Edwards is no longer Legendary: Epic, 5 cost, 6/5, Fast Break.',
+    'New 2 Players mode: 5 vs 5 Showdown. Pick 1 of 3 at PG, SG, SF, PF and C, then the computer plays the game.',
+    'New Legends: Ron Harper (Bulls, Defender, Lock Down) and Chauncey Billups (Pistons, Mr. Big Shot).',
+    'Dennis Rodman now wears Bulls red.',
+    'v1.6.7: playing-days photos for Pippen, Barkley and Rodman.',
+    'v1.6.6: 22 missing photos fixed. Irving deals 3, Cunningham 5 Points, Edwards is now Epic.',
     'v1.6.5: Riley Big Trade costs 5 energy. Arena background stays above the buttons.',
     'v1.6.4: ? help button and version badge on the home page, cleaner 2-player menus, sound removed, Nash photo.',
     'v1.6.3: Jaylen Brown 5 Points. Draymond Green stronger: 3 cost, 3/5, Defender, lock down an enemy player.',

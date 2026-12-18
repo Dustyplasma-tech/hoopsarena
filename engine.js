@@ -462,6 +462,78 @@
     return { unit: units.sort((x, y) => x.s - y.s)[0].uid };
   }
 
+  // ---------- 5 vs 5 Showdown: draft a starting five, the computer plays it out ----------
+  const POS_LIST = ['PG', 'SG', 'SF', 'PF', 'C'];
+  const POS_IDS = {
+    PG: [1, 2, 3, 5, 6, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 27, 28, 30, 32, 33, 34, 35, 40, 41, 42, 43, 49, 50, 153, 165, 168, 171, 172],
+    SG: [4, 7, 9, 21, 22, 23, 25, 26, 29, 31, 36, 37, 38, 39, 44, 45, 46, 47, 48, 63, 85, 88, 90, 91, 93, 95, 97, 98, 99, 151, 152, 164],
+    SF: [51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 74, 76, 77, 78, 79, 80, 82, 83, 84, 86, 87, 89, 92, 94, 96, 100, 154, 160, 170],
+    PF: [60, 73, 75, 81, 102, 105, 108, 112, 113, 114, 115, 119, 123, 131, 133, 135, 136, 142, 145, 157, 159, 162, 166, 167],
+    C: [101, 103, 104, 106, 107, 109, 110, 111, 116, 117, 118, 120, 121, 122, 124, 125, 126, 127, 128, 129, 130, 132, 134, 137, 138, 139, 140, 141, 143, 144, 146, 147, 148, 149, 150, 155, 156, 158, 161, 163, 169],
+  };
+  // Legends have no 2K27 rating, so the showdown uses these all-time ratings.
+  const LEGEND_OVR = { 151: 99, 152: 97, 153: 98, 154: 97, 155: 98, 156: 98, 157: 97, 158: 97, 159: 95, 160: 98, 161: 92, 162: 91, 163: 98, 164: 95, 165: 94, 166: 96, 167: 95, 168: 94, 169: 96, 170: 94, 171: 87, 172: 91 };
+  const simOvr = (p) => LEGEND_OVR[p.id] || p.ovr || 78;
+  // 3 players for one position, none already taken. About 1 in 3 offers has a Legend in it.
+  function fiveOffer(pos, taken = []) {
+    const pool = POS_IDS[pos].filter((id) => !taken.includes(id) && byId(id));
+    const legends = shuffle(pool.filter((id) => byId(id).g === 'Legends'));
+    const current = shuffle(pool.filter((id) => byId(id).g !== 'Legends'));
+    const stars = current.filter((id) => simOvr(byId(id)) >= 86), rest = current.filter((id) => simOvr(byId(id)) < 86);
+    const out = [];
+    if (legends.length && Math.random() < 0.35) out.push(legends[0]);
+    if (stars.length) out.push(stars[0]);
+    for (const id of [...rest, ...stars.slice(1)]) { if (out.length >= 3) break; if (!out.includes(id)) out.push(id); }
+    return shuffle(out);
+  }
+  // Simulate a full game. teams: [[5 ids], [5 ids]] in PG, SG, SF, PF, C order.
+  function sim5(teams) {
+    const THREE = [0.42, 0.44, 0.36, 0.24, 0.08];
+    const R = teams.map((t) => t.map((id) => simOvr(byId(id))));
+    const avg = R.map((r) => r.reduce((a, b) => a + b, 0) / 5);
+    const box = teams.map(() => [0, 0, 0, 0, 0]);
+    const score = [0, 0], quarters = [], plays = [];
+    const name = (s, i) => byId(teams[s][i]).n;
+    function possession(s, q) {
+      const o = 1 - s;
+      if (Math.random() < 0.13 - (avg[s] - avg[o]) * 0.002) { if (Math.random() < 0.15) plays.push({ q, s: o, t: `${name(o, rnd(5))} steals it!` }); return 0; }
+      const w = R[s].map((r) => Math.pow(Math.max(1, r - 55), 1.3));
+      let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+      while (x > w[i] && i < 4) x -= w[i++];
+      const edge = (R[s][i] - R[o][i]) * 0.0035 + (avg[s] - avg[o]) * 0.003;
+      if (Math.random() < 0.1) { // fouled: 2 free throws
+        let n = 0; for (let k = 0; k < 2; k++) if (Math.random() < 0.72 + (R[s][i] - 80) * 0.006) n++;
+        box[s][i] += n; return n;
+      }
+      const three = Math.random() < THREE[i];
+      const make = Math.random() < (three ? 0.355 : 0.52) + edge;
+      if (!make) { if (Math.random() < 0.06) plays.push({ q, s: o, t: `${name(o, 3 + rnd(2))} blocks ${name(s, i)}!` }); return 0; }
+      const pts = three ? 3 : 2;
+      box[s][i] += pts;
+      if (Math.random() < (three ? 0.35 : 0.12)) {
+        const lines = three ? ['drills a deep three', 'splashes a three', 'hits a corner three', 'buries a step-back three']
+          : ['throws it down', 'scores in the paint', 'finishes the layup', 'hits the mid-range jumper', 'slams it home'];
+        plays.push({ q, s, t: `${name(s, i)} ${lines[rnd(lines.length)]}` });
+      }
+      return pts;
+    }
+    function period(q, n) {
+      const qs = [0, 0];
+      for (let k = 0; k < n; k++) for (const s of [0, 1]) { const p = possession(s, q); qs[s] += p; score[s] += p; }
+      quarters.push(qs);
+    }
+    for (let q = 1; q <= 4; q++) period(q, 26);
+    let ot = 0;
+    while (score[0] === score[1] && ot < 9) period(5 + ot++, 10);
+    if (score[0] === score[1]) { const s = rnd(2); score[s] += 2; quarters[quarters.length - 1][s] += 2; box[s][0] += 2; }
+    const win = score[0] > score[1] ? 0 : 1;
+    // Game winner for the last play of the game.
+    const top = box[win].indexOf(Math.max(...box[win]));
+    plays.push({ q: quarters.length, s: win, t: score[win] - score[1 - win] <= 3 ? `${name(win, top)} hits the buzzer-beater!` : `${name(win, top)} seals the win!`, last: true });
+    let mvp = { s: win, i: top };
+    return { score, quarters, box, plays, win, mvp, ratings: R, avg };
+  }
+
   function runAction(m, sideIdx, act) {
     if (!act) return false;
     if (act.type === 'play') return playCard(m, sideIdx, act.uid, act.target);
@@ -472,6 +544,6 @@
   }
 
   const API = { powerCost, tradeOffer, PLAYERS, COACHES, RULES, byId, draftOffer, aiDraft, newMatch, playCard, attack, usePower, endTurn, canPlay, canPower,
-    targetKind, validTargets, dealLegends, deckWithLegends, LEGENDARIES, poss, attackTargets, powerTargetKind, attackOf, aiNextAction, runAction, shuffle, pick, cardValue };
+    targetKind, validTargets, dealLegends, deckWithLegends, LEGENDARIES, poss, attackTargets, powerTargetKind, attackOf, aiNextAction, runAction, shuffle, pick, cardValue, POS_LIST, POS_IDS, fiveOffer, sim5, simOvr };
   if (typeof module !== 'undefined') module.exports = API; else root.Engine = API;
 })(typeof window !== 'undefined' ? window : globalThis);
