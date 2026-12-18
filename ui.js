@@ -19,9 +19,7 @@
   const P = () => (mode === 'pvp' ? match.turn : 0);
   const isHuman = (i) => mode === 'pvp' || i === 0;
 
-  const S_fx = (n) => window.Sound && window.Sound.fx(n);
-  const soundIcon = () => (window.Sound && window.Sound.on ? '🔊' : '🔇');
-  function toggleSound() { if (window.Sound) { const on = window.Sound.toggle(); toast(on ? 'Sound on' : 'Sound off'); } }
+  const S_fx = () => {}; // sound was removed in v1.6.4
   function toast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('on');
@@ -85,13 +83,12 @@
       <li>Orange = Points (damage). Red = Stamina (health). At 0 Stamina a player fouls out.</li>
       <li>⚡ Fast Break: attacks right away. 🛡️ Defender: must be attacked first. ✋ Block: ignores the first hit. 🔁 Rebound: draw a card when it fouls out. ⭐ Leader: your other players +1 Points. ✌️ Double-Double: attacks twice. 🐍 Mamba: also hits the players next to the target. 🔒 Lock Down: the locked player can't attack on its next turn.</li>
       <li><b>Clutch</b> happens when you play the card.</li>
-      <li>Your coach power costs 2 energy, once per turn. Pat Riley's Big Trade costs 3 energy and picks 1 of 5 random Legends, only once per game.</li>
+      <li>Your coach power costs 2 energy, once per turn. Pat Riley's Big Trade costs 5 energy and picks 1 of 5 random Legends, only once per game.</li>
       <li>❄️ <b>Freeze</b> (Bill Russell, Scottie Pippen): the opponent skips their whole next turn.</li>
       <li>🔒 A locked player shows a big lock and can't attack until the lock wears off at the end of its turn.</li>
-      <li>🔊 Tap the speaker button to turn music and sounds on or off.</li>
       <li><b>1 Player:</b> draft 20 cards and try to win 12 games before you lose 3, or play a quick game.</li>
       <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. With <b>Preset teams</b>, each team gets 2 random Legends, shown at your first turn. With <b>Each player drafts</b>, both players draft their own 20 cards first.</li></ul>`;
-  const verLine = () => `<button class="verbtn" id="ver">Version ${VER.v} · ${VER.date}</button>`;
+  const verLine = () => `<button class="verbadge" id="ver"><b>v${VER.v}</b><span>${VER.date} · What's new ›</span></button>`;
   function bindVer() {
     const b = document.getElementById('ver');
     if (b) b.onclick = () => {
@@ -104,17 +101,21 @@
   function home() {
     setTheme(false);
     match = null; mode = 'run'; pvp = null; passing = false;
-    app.innerHTML = `<button class="secondary homesnd" id="snd">${soundIcon()}</button><div class="center homepage">
+    app.innerHTML = `<button class="secondary homehelp" id="help" aria-label="How to play">?</button><div class="center homepage">
       <img src="logos/NBA.png" alt="" style="height:90px" onerror="this.outerHTML='<div class=ball>🏀</div>'"><h1>HOOPS ARENA</h1>
+      ${verLine()}
       <button id="one" class="bigmode">🏀 1 Player<span>vs the computer</span></button>
       <button id="two" class="bigmode pvpbtn">👥 2 Players<span>one phone</span></button>
-      <div class="modehead">How to play</div>
-      ${HELP_HTML}
-      ${verLine()}</div>`;
+      <button id="help2" class="secondary small">❓ How to play</button></div>`;
     document.getElementById('one').onclick = onePlayerMenu;
     document.getElementById('two').onclick = twoPlayerMenu;
-    document.getElementById('snd').onclick = (ev) => { toggleSound(); ev.currentTarget.textContent = soundIcon(); };
+    document.getElementById('help').onclick = help;
+    document.getElementById('help2').onclick = help;
     bindVer();
+  }
+  function help() {
+    const o = overlay(`<h2>How to play</h2>${HELP_HTML}<button id="ok">Got it</button>`);
+    o.querySelector('#ok').onclick = () => o.remove();
   }
 
   // 1 Player sub-page: run (draft) and quick game.
@@ -145,8 +146,8 @@
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>2 Players</h2><span></span></div>
       <div class="center">
       <div class="muted">Two players, one phone. Pass it after each turn.</div>
-      <button id="preset" class="bigmode pvpbtn">Preset teams<span>Ready-made decks. Each team gets 2 random Legends.</span></button>
-      <button id="drafted" class="bigmode pvpbtn">Each player drafts<span>Both players draft their own 20 cards first.</span></button></div>`;
+      <button id="preset" class="bigmode pvpbtn twoline">Preset teams<span>Ready-made decks,<br>plus 2 random Legends each.</span></button>
+      <button id="drafted" class="bigmode pvpbtn twoline">Each player drafts<span>Both players first draft<br>their own 20 cards.</span></button></div>`;
     document.getElementById('back').onclick = home;
     document.getElementById('preset').onclick = () => startPvp('preset');
     document.getElementById('drafted').onclick = () => startPvp('draft');
@@ -168,8 +169,8 @@
     app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2 style="color:${color}">${title}</h2><span></span></div>
       <div class="center" style="justify-content:flex-start">${E.COACHES.map((c) => `
         <button class="coach" data-id="${c.id}" style="--c:${c.color}">${coachFace(c, 'cface')}<div><b>${c.name}</b>
-        <p>Drafts <b style="font-size:14px">${c.group === 'All' ? 'every group' : c.group}</b> + Legends</p>
-        <p>Power (${E.powerCost(c)}): <b style="font-size:14px">${c.power}</b>. ${c.powerText}</p></div></button>`).join('')}
+        <p class="oneline">Drafts <b>${c.group === 'All' ? 'every group' : c.group}</b> + Legends</p>
+        <p class="oneline">Power: <b>${c.power}</b> (${E.powerCost(c)}) · ${c.powerShort}</p></div></button>`).join('')}
         <div class="chosen-coach" id="chosen"><div class="muted">Tap a coach to select it.</div></div>
         <button id="confirm" disabled>Confirm</button></div>`;
     document.getElementById('back').onclick = back;
@@ -384,12 +385,12 @@
       <div class="hand">${handHTML}</div>
       <div class="controls">
         ${ui.mode ? `<button class="secondary" id="cancel">Cancel</button>` : `<button class="secondary narrow" id="quit">⌂</button>`}
-        <button class="secondary narrow sndbtn" id="snd">${soundIcon()}</button>
         <div class="helpwrap" id="helpwrap"><button class="secondary narrow helpq" id="helpq">?</button>${abilityNotes()}</div>
         <button class="power" id="power" style="--c:${S.coach.color}" ${myTurn && E.canPower(m, me) && !ui.mode ? '' : 'disabled'}>${S.coach.power} (${E.powerCost(S.coach)})${S.coach.uses ? ` · ${S.powerLeft} left` : ''}</button>
         <button id="end" ${myTurn && !ui.mode ? '' : 'disabled'}>End turn</button></div>
       <div class="muted" style="text-align:center;font-size:12px">${pText}</div></div>`;
     bindMatch();
+    fitCourt();
     flushEvents();
     if (m.winner !== null) setTimeout(matchOver, 900);
   }
@@ -436,7 +437,7 @@
       ${row('❄️', 'Freeze', 'Bill Russell and Scottie Pippen make the opponent skip their whole next turn.')}
       ${row('🎯', 'Clutch', 'happens once, when you play the card (damage, draw, heal, buffs and more).')}
       ${row('👑', 'Legends', 'MJ clears both courts · Rodman steals a player · Wade takes a player’s Stamina · Hakeem Big Dream 5 + 5 · Duncan +10 Hype past full · Garnett locks all enemies · Nash: team +2 Points and attack now · Iverson attacks twice.')}
-      ${row('🧑‍💼', 'Coach power', "2 energy, once per turn. Auerbach draws a card, Spoelstra gives +2 Points. Riley's Big Trade: 3 energy, pick 1 of 5 Legends, once per game.")}
+      ${row('🧑‍💼', 'Coach power', "2 energy, once per turn. Auerbach draws a card, Spoelstra gives +2 Points. Riley's Big Trade: 5 energy, pick 1 of 5 Legends, once per game.")}
       <div class="an-foot">Orange = Points (damage) · Red = Stamina (health)</div></div>`;
   }
   document.addEventListener('click', () => { const h = document.getElementById('helpwrap'); if (h) h.classList.remove('open'); });
@@ -525,6 +526,13 @@
     bg.innerHTML = courtSVG(coach);
     return coach;
   }
+  // Keep the arena picture above the buttons at the bottom of the match screen.
+  function fitCourt() {
+    const bg = document.getElementById('courtbg'), c = app.querySelector('.controls');
+    if (!bg || !c) return;
+    bg.style.bottom = Math.max(0, window.innerHeight - c.getBoundingClientRect().top + 4) + 'px';
+  }
+  window.addEventListener('resize', () => setTimeout(fitCourt, 50));
   function startTheme() {
     const c = mode === 'pvp' ? pvp.coaches[0] : match.sides[0].coach;
     setTheme(c);
@@ -557,7 +565,6 @@
     };
     // Ability notes: hover on a computer, tap on iPhone/iPad (tap again or tap anywhere to close).
     q('helpq').onclick = (ev) => { ev.stopPropagation(); q('helpwrap').classList.toggle('open'); };
-    q('snd').onclick = () => { toggleSound(); q('snd').textContent = soundIcon(); };
     if (q('cancel')) q('cancel').onclick = () => { ui = { mode: null }; renderMatch(); };
     q('end').onclick = () => {
       ui = { mode: null }; E.endTurn(m); S_fx('turn');

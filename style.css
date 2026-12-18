@@ -375,3 +375,13 @@ body.themed .log { background: #0b102099; border-radius: 8px; }
 #courtbg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 #courtbg svg { width: 100%; height: 100%; display: block; }
 body.themed::after { background: radial-gradient(ellipse at center, #0b102055 20%, #0b1020bb 100%); }
+
+/* ---- v1.6.4: home ? button, version badge, equal 2-player buttons, one-line coach abilities ---- */
+.homehelp { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: 8px; z-index: 3; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 900; }
+.verbadge { display: inline-flex; align-items: center; gap: 8px; background: #1e293b; border: 2px solid #fbbf24; color: #f1f5f9; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; margin-top: -6px; }
+.verbadge b { background: #fbbf24; color: #0b1020; border-radius: 999px; padding: 2px 10px; font-size: 15px; font-weight: 900; }
+.bigmode.twoline span { line-height: 1.3; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+.coach p.oneline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+.coach p.oneline b { font-size: 14px; }
+.coach > div { min-width: 0; }
+#courtbg { border-bottom: 2px solid #fbbf2466; overflow: hidden; }
