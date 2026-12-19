@@ -88,6 +88,8 @@
       <li>🔒 A locked player shows a big lock and can't attack until the lock wears off at the end of its turn.</li>
       <li><b>1 Player:</b> draft 20 cards and try to win 12 games before you lose 3, or play a quick game.</li>
       <li><b>2 Players:</b> pass the phone after each turn. The next player taps Ready to see their cards. With <b>Preset teams</b>, each team gets 2 random Legends, shown at your first turn. With <b>Each player drafts</b>, both players draft their own 20 cards first.</li>
+      <li><b>Legends Clash:</b> both decks are 20 random Legends. Every card costs 3 less and you start with more energy.</li>
+      <li><b>Card Stat Duel:</b> each player gets 7 cards. The round leader secretly picks a card and a stat (OVR, Points or Stamina). The other player, told the stat, picks a card. Higher stat wins the round. A tie carries the point over to the next round. First to 4 wins.</li>
       <li><b>5 vs 5 Showdown:</b> take turns picking 1 of 3 players at PG, SG, SF, PF and C. Then the computer plays the game and shows the final score.</li></ul>`;
   const verLine = () => `<button class="verbadge" id="ver"><b>v${VER.v}</b><span>${VER.date} · What's new ›</span></button>`;
   function bindVer() {
@@ -149,9 +151,13 @@
       <div class="muted">Two players, one phone. Pass it after each turn.</div>
       <button id="preset" class="bigmode pvpbtn twoline">Preset teams<span>Ready-made decks,<br>plus 2 random Legends each.</span></button>
       <button id="drafted" class="bigmode pvpbtn twoline">Each player drafts<span>Both players first draft<br>their own 20 cards.</span></button>
+      <button id="legclash" class="bigmode pvpbtn twoline">Legends Clash<span>Decks made only of Legends.<br>Every card costs 3 less.</span></button>
+      <button id="duel" class="bigmode pvpbtn twoline">Card Stat Duel<span>Secretly pick a card and a stat.<br>Higher stat wins. First to 4.</span></button>
       <button id="five" class="bigmode pvpbtn twoline">5 vs 5 Showdown<span>Pick 1 of 3 at PG, SG, SF, PF, C.<br>The computer plays it out.</span></button></div>`;
     document.getElementById('back').onclick = home;
     document.getElementById('five').onclick = startFive;
+    document.getElementById('duel').onclick = startDuel;
+    document.getElementById('legclash').onclick = () => startPvp('legends');
     document.getElementById('preset').onclick = () => startPvp('preset');
     document.getElementById('drafted').onclick = () => startPvp('draft');
   }
@@ -240,6 +246,92 @@
       <button id="home2" class="secondary small">Home</button>`;
     document.getElementById('again').onclick = fiveGame;
     document.getElementById('redraft').onclick = startFive;
+    document.getElementById('home2').onclick = home;
+  }
+
+  // ---------- 2 players: Card Stat Duel ----------
+  // Each player gets 7 cards. Each round the leader secretly picks a card and a stat (OVR, Points or Stamina),
+  // then the other player, told the stat, picks a card. Higher stat wins the round. First to 4 wins.
+  const DUEL_STATS = [['ovr', 'OVR'], ['p', 'Points'], ['s', 'Stamina']];
+  const duelVal = (c, k) => (k === 'ovr' ? E.simOvr(c) : c[k]);
+  let duel = null;
+  function startDuel() {
+    setTheme(false);
+    match = null; mode = 'run'; pvp = null;
+    const legends = E.shuffle(E.PLAYERS.filter((p) => p.g === 'Legends').map((p) => p.id));
+    const rest = E.shuffle(E.PLAYERS.filter((p) => p.g !== 'Legends').map((p) => p.id));
+    // Each hand: 1 Legend + 6 current players, all different.
+    const hands = [0, 1].map((s) => [legends[s], ...rest.slice(s * 6, s * 6 + 6)]);
+    duel = { hands, score: [0, 0], round: 1, lead: Math.random() < 0.5 ? 0 : 1, pick: [null, null], stat: null, history: [], pot: 0 };
+    duelPass(duel.lead);
+  }
+  const duelQuit = () => confirmBox('Quit this Stat Duel?', twoPlayerMenu);
+  function duelScore() {
+    return `<div class="duelscore">${[0, 1].map((s) => `<span style="color:${PCOL[s]}">P${s + 1} <b>${duel.score[s]}</b></span>`).join('<i>·</i>')}<span class="muted">first to 4${duel.pot ? ` · ${duel.pot + 1} points up for grabs` : ''}</span></div>`;
+  }
+  function duelPass(i) {
+    const leading = i === duel.lead;
+    app.innerHTML = `<div class="center pass" style="--pc:${PCOL[i]}"><div class="ball">📱</div>
+      <h1 style="color:${PCOL[i]}">Player ${i + 1}</h1>
+      <div>Round ${duel.round}. Pass the phone to Player ${i + 1}.</div>
+      <div class="muted">${leading ? 'You lead: pick a card and a stat.' : `Player ${duel.lead + 1} picked <b>${DUEL_STATS.find((d) => d[0] === duel.stat)[1]}</b>. Pick your card to beat it.`}</div>
+      ${duelScore()}
+      <button id="ready">Ready</button><button id="quit" class="secondary small">Quit game</button></div>`;
+    document.getElementById('ready').onclick = () => duelPick(i);
+    document.getElementById('quit').onclick = duelQuit;
+  }
+  function duelPick(i) {
+    const leading = i === duel.lead;
+    let sel = null, stat = leading ? null : duel.stat;
+    const draw = () => {
+      const hand = duel.hands[i].map((id) => E.byId(id));
+      app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2><span style="color:${PCOL[i]}">P${i + 1}</span> · Round ${duel.round}</h2><span></span></div>
+        ${duelScore()}
+        <div class="muted" style="text-align:center">${leading ? '1. Tap a card. 2. Pick the stat to battle with.' : `Stat: <b style="color:#fde047">${DUEL_STATS.find((d) => d[0] === stat)[1]}</b>. Tap the card to play.`}</div>
+        <div class="duelhand">${hand.map((c) => `<div class="duelcard ${sel === c.id ? 'sel' : ''}" data-id="${c.id}">${cardHTML(c, 'big')}<div class="duelstats">${DUEL_STATS.map(([k, l]) => `<span class="${stat === k ? 'on' : ''}">${l} <b>${duelVal(c, k)}</b></span>`).join('')}</div></div>`).join('')}</div>
+        ${leading ? `<div class="row duelbtns">${DUEL_STATS.map(([k, l]) => `<button class="${stat === k ? '' : 'secondary'}" data-stat="${k}" ${sel ? '' : 'disabled'}>${l}${sel ? ' ' + duelVal(E.byId(sel), k) : ''}</button>`).join('')}</div>` : ''}
+        <div class="center" style="flex:none"><button id="lock" ${sel && stat ? '' : 'disabled'}>Lock in</button></div>`;
+      document.getElementById('back').onclick = duelQuit;
+      app.querySelectorAll('.duelcard').forEach((el) => (el.onclick = () => { sel = +el.dataset.id; draw(); }));
+      app.querySelectorAll('[data-stat]').forEach((el) => (el.onclick = () => { stat = el.dataset.stat; draw(); }));
+      document.getElementById('lock').onclick = () => {
+        if (!sel || !stat) return;
+        duel.pick[i] = sel;
+        duel.hands[i] = duel.hands[i].filter((id) => id !== sel);
+        if (leading) { duel.stat = stat; duelPass(1 - i); } else duelReveal();
+      };
+    };
+    draw();
+  }
+  function duelReveal() {
+    const k = duel.stat, label = DUEL_STATS.find((d) => d[0] === k)[1];
+    const cards = duel.pick.map((id) => E.byId(id));
+    const v = cards.map((c) => duelVal(c, k));
+    const w = v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1;
+    const won = 1 + duel.pot;
+    if (w >= 0) { duel.score[w] += won; duel.pot = 0; } else duel.pot++;
+    duel.history.push({ k, cards: duel.pick.slice(), w });
+    const over = duel.score[0] >= 4 || duel.score[1] >= 4 || !duel.hands[0].length;
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>Round ${duel.round} · ${label}</h2><span></span></div>
+      <div class="duelreveal">${[0, 1].map((s) => `<div class="duelside ${w === s ? 'won' : w >= 0 ? 'lost' : ''}" style="--pc:${PCOL[s]}"><b>Player ${s + 1}</b>${cardHTML(cards[s], 'big')}<div class="duelbig">${v[s]}</div></div>`).join('<div class="fivevs">VS</div>')}</div>
+      <div class="fivewin" style="color:${w >= 0 ? PCOL[w] : '#e2e8f0'};font-size:20px">${w >= 0 ? `Player ${w + 1} wins the round!${won > 1 ? ` +${won} points` : ''}` : 'Tie! The point carries over to the next round.'}</div>
+      ${duelScore()}
+      <div class="center" style="flex:none"><button id="next">${over ? 'See result' : 'Next round'}</button></div>`;
+    document.getElementById('back').onclick = duelQuit;
+    document.getElementById('next').onclick = () => {
+      if (over) return duelEnd();
+      duel.round++; duel.lead = 1 - duel.lead; duel.pick = [null, null]; duel.stat = null;
+      duelPass(duel.lead);
+    };
+  }
+  function duelEnd() {
+    const [a, b] = duel.score, w = a === b ? -1 : a > b ? 0 : 1;
+    app.innerHTML = `<div class="top"><button class="secondary" id="back">⌂</button><h2>Card Stat Duel</h2><span></span></div>
+      <div class="center"><div class="fivewin" style="color:${w >= 0 ? PCOL[w] : '#e2e8f0'}">${w >= 0 ? `🏆 Player ${w + 1} wins ${duel.score[w]}-${duel.score[1 - w]}!` : `It's a tie, ${a}-${b}!`}</div>
+      <div class="duelhist">${duel.history.map((h, r) => `<div><span class="muted">R${r + 1} ${DUEL_STATS.find((d) => d[0] === h.k)[1]}</span> <span style="color:${PCOL[0]}">${esc(E.byId(h.cards[0]).n)}</span> vs <span style="color:${PCOL[1]}">${esc(E.byId(h.cards[1]).n)}</span> ${h.w >= 0 ? `<b style="color:${PCOL[h.w]}">P${h.w + 1}</b>` : '<b>tie</b>'}</div>`).join('')}</div>
+      <div class="row"><button id="again">Play again</button><button id="home2" class="secondary">Home</button></div></div>`;
+    document.getElementById('back').onclick = twoPlayerMenu;
+    document.getElementById('again').onclick = startDuel;
     document.getElementById('home2').onclick = home;
   }
 
@@ -377,7 +469,10 @@
   // Preset teams: new random Legends every game. Drafted teams: the decks the players drafted.
   function newPvpMatch() {
     const [c1, c2] = pvp.coaches;
-    if (pvp.kind === 'draft') {
+    if (pvp.kind === 'legends') {
+      pvp.legends = null;
+      match = E.newMatch(c1, E.legendsDeck(), c2, E.legendsDeck(), ['Player 1', 'Player 2'], { legends: true });
+    } else if (pvp.kind === 'draft') {
       pvp.legends = null;
       match = E.newMatch(c1, pvp.decks[0], c2, pvp.decks[1], ['Player 1', 'Player 2']);
     } else {

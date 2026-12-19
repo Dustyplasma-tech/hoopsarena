@@ -91,10 +91,14 @@
     return { name, coach, hype: RULES.hype, energy: 0, maxEnergy: 0, deck: shuffle(deckIds.map((id) => byId(id))), hand: [], court: [], powerUsed: false, powerLeft: coach.uses || Infinity, fatigue: 1 };
   }
 
-  function newMatch(myCoach, myDeck, aiCoach, aiDeck, names) {
+  function newMatch(myCoach, myDeck, aiCoach, aiDeck, names, opts = {}) {
     names = names || ['You', 'CPU'];
     const youFirst = Math.random() < 0.5;
     const m = { sides: [makeSide(myCoach, myDeck, names[0]), makeSide(aiCoach, aiDeck, names[1])], turn: youFirst ? 0 : 1, winner: null, log: [], events: [] };
+    if (opts.legends) for (const s of m.sides) { // Legends Clash: every card 3 cheaper, start with 2 more energy
+      s.deck = s.deck.map((c) => ({ ...c, c: Math.max(1, c.c - 3) }));
+      s.maxEnergy = 2;
+    }
     const first = m.sides[m.turn], second = m.sides[1 - m.turn];
     for (let i = 0; i < 3; i++) draw(m, first);
     for (let i = 0; i < 4; i++) draw(m, second);
@@ -544,7 +548,9 @@
     return false;
   }
 
-  const API = { powerCost, tradeOffer, PLAYERS, COACHES, RULES, byId, draftOffer, aiDraft, newMatch, playCard, attack, usePower, endTurn, canPlay, canPower,
+  // Legends Clash deck: 20 different Legends at random.
+  const legendsDeck = () => shuffle(PLAYERS.filter((p) => p.g === 'Legends').map((p) => p.id)).slice(0, RULES.deck);
+  const API = { legendsDeck, powerCost, tradeOffer, PLAYERS, COACHES, RULES, byId, draftOffer, aiDraft, newMatch, playCard, attack, usePower, endTurn, canPlay, canPower,
     targetKind, validTargets, dealLegends, deckWithLegends, LEGENDARIES, poss, attackTargets, powerTargetKind, attackOf, aiNextAction, runAction, shuffle, pick, cardValue, POS_LIST, POS_IDS, fiveOffer, sim5, simOvr };
   if (typeof module !== 'undefined') module.exports = API; else root.Engine = API;
 })(typeof window !== 'undefined' ? window : globalThis);

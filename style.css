@@ -414,3 +414,21 @@ body.themed::after { background: radial-gradient(ellipse at center, #0b102055 20
 @keyframes feedin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .fivewin { font-size: 24px; font-weight: 900; animation: winpop .6s ease-out; }
 @keyframes winpop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+
+/* Card Stat Duel */
+.duelscore { display: flex; gap: 10px; justify-content: center; align-items: baseline; font-weight: 800; margin: 4px 0; }
+.duelscore b { font-size: 22px; } .duelscore i { color: #64748b; font-style: normal; } .duelscore .muted { font-size: 12px; font-weight: 600; }
+.duelhand { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.duelcard { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; border-radius: 14px; padding: 3px; border: 3px solid transparent; transition: transform .15s; }
+.duelcard.sel { border-color: #fde047; transform: translateY(-4px); box-shadow: 0 0 16px #f59e0b; }
+.duelcard .card.big { width: 27vw; max-width: 140px; }
+.duelstats { display: flex; flex-direction: column; font-size: 11px; color: #cbd5e1; line-height: 1.25; text-align: center; }
+.duelstats b { color: #fff; } .duelstats .on { color: #fde047; } .duelstats .on b { color: #fde047; }
+.duelbtns { justify-content: center; gap: 8px; margin: 6px 0; }
+.duelbtns button[disabled], #lock[disabled] { opacity: .4; }
+.duelreveal { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; }
+.duelside { display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .3s, opacity .3s; }
+.duelside > b { color: var(--pc); }
+.duelside.won { transform: scale(1.06); } .duelside.won .card { box-shadow: 0 0 24px var(--pc); } .duelside.lost { opacity: .55; }
+.duelbig { font-size: 40px; font-weight: 900; color: #fde047; animation: winpop .5s ease-out; }
+.duelhist { display: flex; flex-direction: column; gap: 4px; font-size: 13px; max-width: 520px; }
